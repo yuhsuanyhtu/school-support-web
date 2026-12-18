@@ -1,10 +1,11 @@
-import {planPaste} from './paste.js?v=072';
+import {planPaste} from './paste.js?v=080';
 import {validMark,scoreHint} from './rules.js';
 
 export function markGrid({document,el,review,changed,notice}) {
   let fields=[], roster=[], subjects=[];
   function reset() {
     fields=[]; roster=[]; subjects=[];
+    el('examScroll').dataset.single='false';
     el('examHeaders').replaceChildren();
     el('examRows').replaceChildren();
   }
@@ -56,6 +57,7 @@ export function markGrid({document,el,review,changed,notice}) {
   function render(data) {
     reset();
     roster=data.students; subjects=data.subjects;
+    el('examScroll').dataset.single=String(subjects.length===1);
     for (const text of ['座號','姓名',...subjects]) {
       const th=document.createElement('th'); th.scope='col'; th.textContent=text;
       el('examHeaders').append(th);
@@ -77,5 +79,5 @@ export function markGrid({document,el,review,changed,notice}) {
   function read() {
     return fields.map((row,r)=>({id:roster[r].id,marks:row.map(field=>field.value)}));
   }
-  return {reset,render,read,lock:disabled=>fields.forEach(row=>row.forEach(field=>{field.disabled=disabled;}))};
+  return {reset,render,read,focusFirst:()=>fields[0]?.[0]?.focus(),lock:disabled=>fields.forEach(row=>row.forEach(field=>{field.disabled=disabled;}))};
 }

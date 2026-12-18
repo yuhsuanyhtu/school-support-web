@@ -1,7 +1,7 @@
-import {createSession} from './auth/session.js?v=072';
-import {createClient} from './api/client.js?v=072';
-import {mountMarks} from './marks/controller.js?v=072';
-import {mountRoster} from './roster/controller.js?v=072';
+import {createSession} from './auth/session.js?v=080';
+import {createClient} from './api/client.js?v=080';
+import {mountMarks} from './marks/controller.js?v=080';
+import {mountRoster} from './roster/controller.js?v=080';
 
 export function mount({transport, document, window, clock = window, direct = false, onLocked}) {
   const api = createClient(transport);

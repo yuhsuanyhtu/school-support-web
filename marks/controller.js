@@ -1,5 +1,6 @@
 import {validMark,readableMark,scoreHint} from './rules.js';
-import {markGrid} from './grid.js?v=072';
+import {assessmentControls} from './assessments.js?v=080';
+import {markGrid} from './grid.js?v=080';
 
 export function mountMarks({el,document,window,clock,api,signedIn,clear,openRoster}) {
   let serial=0, timer, base, busy=false, blocked=false, dirty=false;
@@ -32,10 +33,17 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
   };
   el('examCancel').onclick=dismiss;
   const grid=markGrid({el,document,review,changed,notice});
+  let creating=false;
+  const catalog=assessmentControls({el,document,submit:create,toggle(active) {
+    creating=active;
+    grid.lock(active || blocked);
+    controls();
+  }});
   function controls() {
     for (const name of ['examClass','sitting','examBack','examRoster','examReload']) {
-      el(name).disabled=!!pending || busy || (dirty && !blocked);
+      el(name).disabled=creating || !!pending || busy || (dirty && !blocked);
     }
+    el('examNew').disabled=creating || !base?.students.length || blocked || !!pending || busy || dirty;
     el('examUndo').hidden=!dirty || blocked || busy || !!pending;
     el('examLogout').disabled=!!pending;
     el('examClass').disabled ||= !base;
@@ -44,7 +52,8 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
   function reset() {
     ++serial;
     clock.clearTimeout(timer);
-    base=null; dirty=blocked=busy=false;
+    base=null; dirty=blocked=busy=creating=false;
+    catalog.close(); catalog.setOptions();
     grid.reset();
     dismiss();
     el('examClass').replaceChildren();
@@ -53,11 +62,11 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
     el('examEmpty').hidden=true;
     el('examScroll').hidden=true;
     el('marks').hidden=true;
-    el('sitting').value='E1';
     notice('');
   }
   function fail(code) {
-    busy=false; blocked=true;
+    busy=creating=false; blocked=true;
+    catalog.close();
     dismiss();
     const text={
       BUSY:'資料正在更新，請重新讀取後再試。',
@@ -68,9 +77,51 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
     controls();
   }
   function matches(data,id,sitting) {
-    return data && (id==='@open'||id===data.classId) && data.sitting===sitting &&
-      data.classes.some(c=>c.id===data.classId) && data.subjects.length===7 &&
-      data.students.every(st=>st.marks.length===7 && st.marks.every(readableMark)) && data.revision;
+    if (!data || !Array.isArray(data.assessments)) return false;
+    const entry=data.assessments.find(a=>a.id===sitting);
+    if (!entry && sitting!=='E1' && sitting!=='E2') return false;
+    const width=entry && entry.subject!=='all' ? 1 : 7;
+    return (id==='@open'||id===data.classId) && data.sitting===sitting &&
+      data.classes.some(c=>c.id===data.classId) && data.subjects.length===width &&
+      data.students.every(st=>st.marks.length===width && st.marks.every(readableMark)) && data.revision;
+  }
+  function show(data) {
+    base=data;
+    el('examClass').replaceChildren();
+    for (const item of data.classes) {
+      const option=document.createElement('option');
+      option.value=item.id; option.textContent=item.name;
+      el('examClass').append(option);
+    }
+    el('examClass').value=data.classId;
+    catalog.setOptions(data.assessments,data.sitting);
+    grid.render(data);
+    el('examEmpty').hidden=!!data.students.length;
+    el('examScroll').hidden=!data.students.length;
+    busy=false; controls(); changed();
+  }
+  async function create(details) {
+    if (!creating || !base || busy || blocked || dirty || !signedIn()) return;
+    const request=++serial;
+    busy=true; controls(); notice('正在建立考試…');
+    try {
+      const data=await api.create(base.classId,details);
+      if (request!==serial) return;
+      if (['DUPLICATE','INVALID','BUSY'].includes(data.error)) {
+        busy=false; controls(); notice('');
+        return catalog.warn({
+          DUPLICATE:'這個班已有同名考試，請換個名稱或取消後選取原考試。',
+          INVALID:'請確認考試名稱與科目。',
+          BUSY:'資料正在更新，請稍後再試。'
+        }[data.error]);
+      }
+      if (data.error || !data.sitting?.startsWith('q-') || !matches(data,base.classId,data.sitting)) return fail(data.error);
+      creating=false; catalog.close();
+      show(data);
+      grid.focusFirst();
+    } catch {
+      if (request===serial) clear('無法確認是否已建立，請重新登入核對考試清單。',true);
+    }
   }
   async function load(id,sitting) {
     const request=++serial;
@@ -89,19 +140,7 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
         notice(''); return;
       }
       if (data.error || !matches(data,id,sitting)) return fail(data.error);
-      base=data;
-      el('examClass').replaceChildren();
-      for (const item of data.classes) {
-        const option=document.createElement('option');
-        option.value=item.id; option.textContent=item.name;
-        el('examClass').append(option);
-      }
-      el('examClass').value=data.classId;
-      el('sitting').value=sitting;
-      grid.render(data);
-      el('examEmpty').hidden=!!data.students.length;
-      el('examScroll').hidden=!data.students.length;
-      busy=false; controls(); changed();
+      show(data);
     } catch {
       if (request===serial) clear('連線中斷或登入已失效，請重新登入。',true);
     }
@@ -165,7 +204,13 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
     return load(id,'E1');
   }
   el('openMarks').onclick=()=>open();
-  el('examClass').onchange=el('sitting').onchange=()=>load(el('examClass').value,el('sitting').value);
+  el('examClass').onchange=()=>{
+    const selected=el('sitting').value;
+    const sitting=selected==='E2'?'E2':'E1';
+    catalog.setOptions([],sitting);
+    return load(el('examClass').value,sitting);
+  };
+  el('sitting').onchange=()=>load(el('examClass').value,el('sitting').value);
   el('examReload').onclick=()=>load(el('examClass').value || '@open',el('sitting').value);
   el('examUndo').onclick=()=>{grid.render(base);changed();};
   el('examBack').onclick=()=>{reset();el('home').hidden=false;el('openMarks').focus();};

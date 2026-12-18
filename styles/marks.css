@@ -50,3 +50,22 @@ main:has(#marks:not([hidden])){display:block;padding:0;background:#fff}
 #examPrompt{margin-right:auto;font-weight:600}
 #marks #examApply{background:#145c50;color:white;border-color:#145c50}
 #marks #examScroll input:disabled{opacity:1}
+
+#marks #examNew,#marks #assessmentCreate{background:#146653;border-color:#146653;color:white}
+#marks #examNew:hover,#marks #assessmentCreate:hover{background:#104e42}
+#assessmentForm{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:12px 0;padding:12px;background:#eff7f3;border:1px solid #cee1d8;border-radius:10px}
+#assessmentForm label{font-size:14px;color:#164f46;font-weight:600}
+#marks #assessmentName{flex:1 1 205px;min-width:0;text-align:left;background:#fff;border:1px solid #aac8bd;border-radius:7px;padding:6px 10px;min-height:37px}
+#assessmentError{width:100%;color:#a0321d;font-size:14px}
+#examScroll[data-single=true]{max-width:560px;scroll-padding-left:0}
+#examScroll[data-single=true] table{min-width:0}
+#examScroll[data-single=true] thead th:nth-child(2){width:42%}
+#examScroll[data-single=true] tbody td:last-child{background:#fcfefc}
+#examScroll[data-single=true] tbody tr:focus-within td:last-child{background:#edf8f3}
+@media(max-width:560px){
+ #marks #sitting{max-width:calc(100% - 120px)}
+ #marks #examClass{max-width:100%}
+ #assessmentForm{gap:6px;padding:10px}
+ #marks #assessmentName{flex-basis:calc(100% - 75px)}
+ #examScroll[data-single=true]{max-height:calc(100dvh - 300px)}
+}

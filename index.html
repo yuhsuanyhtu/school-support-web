@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="./styles/import.css">
 <link rel="stylesheet" href="./styles/grid.css">
 <link rel="stylesheet" href="./styles/layout.css">
-<link rel="stylesheet" href="./styles/marks.css?v=072">
+<link rel="stylesheet" href="./styles/marks.css?v=080">
 </head>
 <body>
 <main>
@@ -63,7 +63,7 @@
     <div id="env"></div>
     <p>已驗證的 Google 帳號<br><span id="teacher"></span></p>
     <button id="openRoster" type="button">班級名冊</button>
-    <button id="openMarks" type="button" hidden>月考登分</button>
+    <button id="openMarks" type="button" hidden>考試登分</button>
     <button id="logout" type="button">登出教師端</button>
   </div>
   <p id="message" role="status" aria-live="polite"></p>
@@ -76,7 +76,7 @@
     <label id="quickFile">上傳檔案<input id="directFile" type="file" accept=".csv,.xlsx" aria-label="上傳檔案"></label>
     <details id="menu"><summary>更多 ▾</summary>
       <div id="menuPanel">
-        <button type="button" id="fromRoster" hidden>月考登分</button>
+        <button type="button" id="fromRoster" hidden>考試登分</button>
         <button type="button" id="history">版本紀錄</button>
         <button type="button" id="renameClass">重新命名班級</button>
         <button type="button" id="replace">覆蓋此班名冊</button>
@@ -173,7 +173,7 @@
 </article>
 <article id="marks" hidden aria-labelledby="examHeading">
   <header>
-    <h1 id="examHeading" tabindex="-1">月考登分</h1>
+    <h1 id="examHeading" tabindex="-1">考試登分</h1>
     <span id="examCount"></span>
     <button id="examRoster" type="button">班級名冊</button>
     <button id="examBack" type="button">教師工作區</button>
@@ -182,10 +182,24 @@
   <div class="examBar">
     <select id="examClass" aria-label="登分班級"></select>
     <select id="sitting" aria-label="考次"><option value="E1">第一次月考</option><option value="E2">第二次月考</option></select>
+    <button id="examNew" type="button" disabled>＋ 新增考試</button>
     <button id="examReload" type="button">重新讀取</button>
     <button id="examUndo" type="button" hidden>取消變更</button>
     <span id="examStatus" role="status"></span>
   </div>
+  <form id="assessmentForm" hidden>
+    <label for="assessmentName">考試名稱</label>
+    <input id="assessmentName" required maxlength="100" autocomplete="off" placeholder="例如：英文單字小考 1">
+    <select id="assessmentSubject" aria-label="登分欄位">
+      <option value="">單欄成績</option>
+      <option>國文</option><option>英文</option><option>數學</option><option>歷史</option>
+      <option>地理</option><option>公民</option><option>自然</option>
+      <option value="all">七科</option>
+    </select>
+    <button id="assessmentCreate" type="submit">開始登分</button>
+    <button id="assessmentCancel" type="button">取消</button>
+    <span id="assessmentError" role="alert" hidden></span>
+  </form>
   <div id="examReview" role="group" aria-labelledby="examPrompt" hidden>
     <span id="examPrompt" role="alert"></span>
     <button type="button" id="examApply">確認貼上</button>
@@ -194,14 +208,14 @@
   <p id="examHelp">分數 -100～+999，最多兩位小數。缺考請填「缺考」或按 F2，補考直接改原格。從 Excel 貼上時，若含座號或姓名請連表頭一起貼。</p>
   <p id="examEmpty" hidden>請先到「班級名冊」建立或加入學生，再回來登分。</p>
   <div id="examScroll" hidden>
-    <table aria-label="七科月考原始分數" aria-describedby="examHelp">
+    <table aria-label="本次考試原始成績" aria-describedby="examHelp">
       <thead><tr id="examHeaders"></tr></thead>
       <tbody id="examRows"></tbody>
     </table>
   </div>
-  <footer>Dev · 僅限虛構資料　空白代表尚未登分。月考與含平時共用原始分數。</footer>
+  <footer>Dev · 僅限虛構資料　空白代表尚未登分。小考各自儲存，尚未計入平時成績。</footer>
 </article>
 </main>
-<script type="module" src="./standalone.js?v=072"></script>
+<script type="module" src="./standalone.js?v=080"></script>
 </body>
 </html>

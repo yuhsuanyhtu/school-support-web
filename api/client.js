@@ -10,6 +10,7 @@ export function createClient(transport) {
     workspace: ticket => call('workspace', ticket),
     marks(ticket) {
       return Object.freeze({
+        create: (id,details) => call('createAssessment',ticket(),id,details),
         load: (id,sitting) => call('getExam',ticket(),id,sitting,'exam'),
         save: (id,sitting,patch) => call('saveExam',ticket(),id,sitting,patch)
       });
