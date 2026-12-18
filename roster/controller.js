@@ -1,9 +1,9 @@
-import {mountAccounts} from '../family/accounts.js?v=090';
-import {createGrid} from '../grid/controller.js';
-import {createHistory} from '../grid/history.js';
-import {createImports} from '../imports/controller.js';
-import {createEditor} from './single.js';
-import {createClasses} from './classes.js';
+import {mountAccounts} from '../family/accounts.js?v=ecdad57';
+import {createGrid} from '../grid/controller.js?v=ecdad57';
+import {createHistory} from '../grid/history.js?v=ecdad57';
+import {createImports} from '../imports/controller.js?v=ecdad57';
+import {createEditor} from './single.js?v=ecdad57';
+import {createClasses} from './classes.js?v=ecdad57';
 
 export function mountRoster({el, document, window, clock, service, signedIn, clear, openMarks}) {
   const state = {
@@ -11,9 +11,6 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
     currentSeats: new Set(), rosterRequest: 0
   };
   const accounts=mountAccounts({el,document,window,clock,api:service,signedIn});
-  el('studentAccounts').onclick=()=>{
-    if (!el('studentAccounts').disabled) return accounts.open(state.term);
-  };
   const history = createHistory();
   const notice = (text, error = false) => {
     el('rosterNotice').textContent = text;
@@ -29,7 +26,7 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
 
   const draft = () => editor.draft();
   const grid = createGrid({
-    el, document, window, clock, state, history, service, notice, controls, draft,
+    accounts, el, document, window, clock, state, history, service, notice, controls, draft,
     importing, isNew, signedIn, clear, seatReminder, rosterAction, display, emptyList,
     nameOK: () => classes.nameOK(),
     nameError: code => classes.nameError(code),
@@ -70,7 +67,7 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
     el('pasteText').disabled = el('switchInput').disabled = el('upload').disabled = el('cancelBatch').disabled = state.busy;
     classes.classControls();
     el('fromRoster').disabled=el('back').disabled || !state.loaded || isNew();
-    el('studentAccounts').disabled=el('fromRoster').disabled || state.renaming;
+
   }
   function emptyList() {
     state.loaded = false;
@@ -102,6 +99,7 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
   }
   function display(rows,action='重新讀取',retain=false) {
     if(!retain) grid.setGrid(rows,action);
+    else grid.loadPasswords();
     state.currentSeats = new Set(rows.map(r=>r.seat));
     seatReminder(rows);
     editor.displayStudents(rows);

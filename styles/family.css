@@ -81,3 +81,4 @@ td,thead th:last-child{text-align:right}
  th,td{padding:8px 10px}.report footer{padding:12px 18px}
 }
 @media(max-width:355px){.art{height:85px}.art strong{font-size:17px;top:calc(50% - 26px)}.login{padding:20px 17px}}
+#changePanel summary{cursor:pointer;color:var(--green)}#changeForm input{display:block;width:100%;margin:4px 0 12px}#changeForm{display:block}

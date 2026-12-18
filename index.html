@@ -5,13 +5,13 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>教師入口 · School Support</title>
-<link rel="stylesheet" href="./styles/base.css">
-<link rel="stylesheet" href="./styles/roster.css">
-<link rel="stylesheet" href="./styles/import.css">
-<link rel="stylesheet" href="./styles/grid.css">
-<link rel="stylesheet" href="./styles/layout.css">
-<link rel="stylesheet" href="./styles/marks.css?v=090">
-<link rel="stylesheet" href="./styles/access.css?v=090">
+<link rel="stylesheet" href="./styles/base.css?v=ecdad57">
+<link rel="stylesheet" href="./styles/roster.css?v=ecdad57">
+<link rel="stylesheet" href="./styles/import.css?v=ecdad57">
+<link rel="stylesheet" href="./styles/grid.css?v=ecdad57">
+<link rel="stylesheet" href="./styles/layout.css?v=ecdad57">
+<link rel="stylesheet" href="./styles/marks.css?v=ecdad57">
+<link rel="stylesheet" href="./styles/access.css?v=ecdad57">
 </head>
 <body>
 <main>
@@ -75,7 +75,7 @@
 <article id="roster" hidden aria-labelledby="rosterHeading">
   <header>
     <h1 id="rosterHeading" tabindex="-1">班級名冊</h1><span id="total"></span><span id="missingSeats" role="status" hidden></span>
-    <button type="button" id="studentAccounts" hidden disabled>學生帳密</button>
+
     <label id="quickFile">上傳檔案<input id="directFile" type="file" accept=".csv,.xlsx" aria-label="上傳檔案"></label>
     <details id="menu"><summary>更多 ▾</summary>
       <div id="menuPanel">
@@ -146,9 +146,10 @@
         <div id="changes"></div>
         <div class="actions"><button id="confirmChange" type="button"></button><button id="cancelChange" class="quiet" type="button">取消</button></div>
       </div>
+      <p id="passwordNotice" role="status"></p>
       <div id="gridWrap">
         <table id="grid" aria-label="可編輯班級名冊" aria-describedby="gridHelp">
-          <thead><tr><th scope="col">列</th><th scope="col">座號</th><th scope="col">姓名</th><th scope="col" aria-label="操作"></th></tr></thead>
+          <thead><tr><th scope="col">列</th><th scope="col">座號</th><th scope="col">姓名</th><th scope="col">學生帳號</th><th scope="col">Password</th><th scope="col" aria-label="操作"></th></tr></thead>
           <tbody id="gridRows"></tbody>
         </table>
       </div>
@@ -220,26 +221,6 @@
   <footer>Dev · 僅限虛構資料　空白代表尚未登分。小考各自儲存，尚未計入平時成績。</footer>
 </article>
 </main>
-<dialog id="accountDialog" aria-labelledby="accountHeading">
-  <div class="familyHead"><h2 id="accountHeading">學生帳密</h2><button type="button" id="accountClose">關閉</button></div>
-  <div id="accountClass"></div>
-  <p id="accountNotice" role="status"></p>
-  <div id="accountTools" hidden>
-    <p>學生與家長共用一組帳密。密碼只在發放時顯示，忘記時可重新設定。</p>
-    <button id="issueMissing" type="button">建立尚未發放的帳密</button>
-    <div id="accountRows"></div>
-  </div>
-  <div id="accountReview" hidden>
-    <p id="accountQuestion"></p>
-    <div class="familyHead"><button type="button" id="cancelAccount">取消</button><button type="button" id="confirmAccount">確認</button></div>
-  </div>
-  <div id="issued" hidden>
-    <p>請分別交給各家庭，勿傳送整份名單。關閉或 5 分鐘後，這些密碼將不再顯示。</p>
-    <div class="familyHead"><button type="button" id="printCards">列印個別通知單</button><button type="button" id="accountReturn">回到名單</button></div>
-    <div id="cards"></div>
-  </div>
-  <a href="./family.html" id="familyAddress" target="_blank" rel="noopener noreferrer">開啟學生與家長查詢頁 ↗</a>
-</dialog>
 <dialog id="releaseDialog" aria-labelledby="releaseHeading">
   <div class="familyHead"><h2 id="releaseHeading">開放查詢</h2><button type="button" id="releaseClose">關閉</button></div>
   <div id="releaseTitle"></div>
@@ -247,6 +228,6 @@
   <button type="button" id="releaseChange" disabled>開放本次成績</button>
   <p>開放後若更新名冊或分數，請重新核對並開放。學生帳密可在「班級名冊」設定。</p>
 </dialog>
-<script type="module" src="./standalone.js?v=090"></script>
+<script type="module" src="./standalone.js?v=ecdad57"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-import {labelOf} from './rows.js';
+import {labelOf} from './rows.js?v=ecdad57';
 
 export function showReview({document, el, notice, original, rows, action, mode, button}) {
   const changes=el('changes'), old=new Map(original.map(r=>[r.id,r]));

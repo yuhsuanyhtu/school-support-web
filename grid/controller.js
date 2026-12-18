@@ -1,12 +1,12 @@
-import {cellData, keyOf, byId} from './rows.js';
-import {createCells} from './cells.js';
-import {parsePaste} from './clipboard.js';
-import {showReview} from './review.js';
-import {bindToolbar} from './toolbar.js';
-import {validateGrid} from './validation.js';
-import {revision, bindSavedRows} from './commit.js';
+import {cellData, keyOf, byId} from './rows.js?v=ecdad57';
+import {createCells} from './cells.js?v=ecdad57';
+import {parsePaste} from './clipboard.js?v=ecdad57';
+import {showReview} from './review.js?v=ecdad57';
+import {bindToolbar} from './toolbar.js?v=ecdad57';
+import {validateGrid} from './validation.js?v=ecdad57';
+import {revision, bindSavedRows} from './commit.js?v=ecdad57';
 
-export function createGrid({el, document, window, clock, state, history, service, notice, controls,
+export function createGrid({accounts, el, document, window, clock, state, history, service, notice, controls,
   draft, importing, isNew, signedIn, clear, seatReminder, rosterAction, display, emptyList,
   nameOK, nameError, bindClasses, showConsent}) {
   let original = [], lines = [], reviewChange = null, autosave, saving = false, uncertain = false;
@@ -57,6 +57,7 @@ export function createGrid({el, document, window, clock, state, history, service
     el('gridWrap').hidden=false;
   }
   function clearGrid() {
+    accounts.close();
     ++gridSerial;
     clock.clearTimeout(autosave);
     clearReview();
@@ -69,7 +70,9 @@ export function createGrid({el, document, window, clock, state, history, service
     for(const row of rows) appendLine(row);
     if (!lines.length || lines.at(-1).id || lines.at(-1).seat || lines.at(-1).name) appendLine();
     while(lines.length<50) appendLine();
+    loadPasswords();
   }
+  function loadPasswords() { return accounts.open(state.term,lines); }
   function setGrid(rows,action) {
     clearGrid();
     original=rows.map(cellData);
@@ -244,7 +247,7 @@ export function createGrid({el, document, window, clock, state, history, service
   });
 
   return {
-    blockedGrid, gridControls, cellFocus, clearGrid, setGrid, saveDraft, renderLines, replaceFromPreview,
+    loadPasswords, blockedGrid, gridControls, cellFocus, clearGrid, setGrid, saveDraft, renderLines, replaceFromPreview,
     get dirty() { return gridDirty; },
     get empty() { return !original.length; },
     get locked() { return saving || uncertain; },

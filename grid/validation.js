@@ -1,4 +1,4 @@
-import {cellData} from './rows.js';
+import {cellData} from './rows.js?v=ecdad57';
 
 export function validateGrid(lines, rows, markSeat) {
   const counts = new Map();

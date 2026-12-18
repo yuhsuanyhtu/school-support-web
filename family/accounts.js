@@ -1,101 +1,73 @@
-// Teacher-only. Credentials exist on screen only for this issuance.
-export function mountAccounts({el,document,window,api,signedIn,clock}) {
-  const dialog=el('accountDialog'), list=el('accountRows'), cards=el('cards');
-  let serial=0, version='', term='', timer, action=null;
-  function clear() {
-    ++serial;clock.clearTimeout(timer);
-    list.replaceChildren();cards.replaceChildren();
-    version=term='';action=null;
-    el('accountClass').textContent=el('accountNotice').textContent=el('accountQuestion').textContent='';
-    el('accountReview').hidden=el('issued').hidden=el('accountTools').hidden=true;
-  }
-  function close() {
-    clear();
-    if (dialog.open) dialog.close();
-  }
-  function notice(message) {el('accountNotice').textContent=message;}
-  function button(label,click) {
-    const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=click;return b;
-  }
-  function review(question,confirm) {
-    action=confirm;
-    el('accountTools').hidden=true;
-    el('accountReview').hidden=false;
-    el('accountQuestion').textContent=question;
-    el('cancelAccount').focus();
-  }
-  function identify(person) {return (person.seat?person.seat.padStart(2,'0')+' 號':'未填座號')+'　'+person.name;}
-  function render(data) {
-    version=data.revision;
-    el('accountClass').textContent=data.className;
-    const missing=data.people.filter(x=>!x.version).length;
-    el('issueMissing').textContent='建立尚未發放的帳密（'+missing+' 人）';
-    el('issueMissing').disabled=!missing;
-    for (const p of data.people) {
-      const row=document.createElement('div'), name=document.createElement('strong'), login=document.createElement('span');
-      name.textContent=identify(p);
-      login.textContent=p.enabled?p.login:p.version?'已停用':'未建立';
-      const issue=()=>send('issue',p.id);
-      const reset=button(p.enabled?'重設密碼':p.version?'重新啟用':'建立帳密',()=>{
-        if (p.version) review('要為 '+identify(p)+' 重新發給密碼嗎？原密碼會失效。',issue);
-        else issue();
-      });
-      row.append(name,login,reset);
-      if (p.enabled) row.append(button('停用',()=>review('要停用 '+identify(p)+' 的查詢帳密嗎？',()=>send('disable',p.id))));
-      list.append(row);
-    }
-    el('accountTools').hidden=false;
-    if (!data.people.length) notice('請先加入學生。');
-    if (!data.slips?.length) return;
-    el('accountTools').hidden=true;
-    el('issued').hidden=false;
-    const people=new Map(data.people.map(p=>[p.id,p]));
-    for (const slip of data.slips) {
-      const card=document.createElement('div'), name=document.createElement('strong');
-      const login=document.createElement('code'), secret=document.createElement('code');
-      const url=document.createElement('small');
-      name.textContent=identify(people.get(slip.id));
-      login.textContent=slip.login;secret.textContent=slip.password;
-      url.textContent=el('familyAddress').href;
-      card.append(name,url,document.createTextNode('學生帳號 '),login,document.createElement('br'),document.createTextNode('學生密碼 '),secret);
-      cards.append(card);
-    }
-    timer=clock.setTimeout(close,300000);
-  }
-  async function send(op,id) {
-    if (!signedIn() || !term || !dialog.open) return;
-    const request=++serial;
-    action=null;
-    clock.clearTimeout(timer);
-    el('accountTools').hidden=el('accountReview').hidden=el('issued').hidden=true;
-    list.replaceChildren();cards.replaceChildren();
-    notice(op==='status'?'正在讀取學生帳密狀態…':'正在更新，請稍候…');
+// Keep credentials out of grid drafts, undo snapshots and ordinary roster requests.
+export function mountAccounts({el,document,window,api,signedIn}) {
+  let serial=0;
+  const note=text=>{el('passwordNotice').textContent=text;};
+  function close(){++serial;note('');}
+  async function open(term,lines) {
+    close();
+    if (!signedIn() || el('openMarks').hidden || !lines.some(r=>r.id)) return;
+    const request=serial;
+    const current=()=>request===serial && signedIn();
+    note('讀取學生帳密中…');
     try {
-      const command={op};
-      if (op!=='status') command.revision=version;
-      if (id) command.id=id;
-      if (op==='issue'||op==='missing') {
-        const bytes=window.crypto.getRandomValues(new Uint8Array(32));
-        command.entropy=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+      const data=await api.accounts(term,{op:'inline'});
+      if (!current()) return;
+      const people=new Map(data.people.map(p=>[p.id,p]));
+      for (const row of lines) {
+        if (!row.id) continue;
+        const person=people.get(row.id);
+        if (!person) throw Error();
+        row.login.textContent=person.login;
+        function renderCell() {
+          row.secret.replaceChildren();
+          const input=document.createElement('input'), disable=document.createElement('button');
+          input.autocomplete='off';input.spellcheck=false;input.value=person.enabled?person.password:'';
+          input.placeholder=person.enabled?'':'已停用';
+          input.setAttribute('aria-label',row.name+' 的密碼');
+          input.onfocus=()=>input.select();
+          input.onkeydown=e=>{
+            if (e.isComposing) return;
+            if (e.key==='Escape') input.value=person.password;
+            if (['Enter','Escape'].includes(e.key)) {e.preventDefault();input.blur();}
+          };
+          async function save(op) {
+            if (!current() || input.disabled) return;
+            const cmd={op,id:person.id,version:person.version};
+            if (op!=='disableCell') {
+              const value=input.value;
+              input.value=person.password;
+              if (!value || value==='***' || value===person.password) return;
+              if (value.length<8 || value.length>64 || /\s/.test(value)) return note('密碼需 8–64 個字元，不可含空白。原密碼未變更。');
+              if (op==='enableCell' && !window.confirm('設定新密碼並重新啟用家庭查詢？')) return;
+              cmd.password=value;
+            } else if (!window.confirm('確定停用「'+row.name+'」的家庭查詢？')) return;
+            input.disabled=disable.disabled=true;
+            note('儲存帳密中…');
+            try {
+              const result=await api.accounts(term,cmd);
+              if (!current()) return;
+              if (!result.changed) throw Error();
+              if (op==='disableCell') {
+                await open(term,lines);
+                return;
+              }
+              Object.assign(person,{enabled:true,password:cmd.password,version:result.version});
+              renderCell();
+              note('密碼已更新，請私下交給該家庭。');
+            } catch {
+              if (current()) note('無法確認密碼是否更新。請重新讀取名冊後核對。');
+            }
+          }
+          input.onchange=()=>save(person.enabled?'resetCell':'enableCell');
+          disable.type='button';disable.textContent='停用';disable.onclick=()=>save('disableCell');
+          disable.hidden=!person.enabled;
+          row.secret.append(input,disable);
+        }
+        renderCell();
       }
-      const result=await api.accounts(term,command);
-      if (request!==serial || !signedIn() || !dialog.open) return;
-      if (result.error) throw Error();
-      notice(op==='disable'?'已停用。':'');
-      render(result);
-    } catch {
-      if (request===serial) notice('無法確認結果，請關閉後重新查看。若未取得密碼，請對該學生使用「重設密碼」。');
-    }
+      note('直接修改 Password，按 Enter 或移開焦點儲存。*** 代表密碼已隱藏。請勿分享整份名冊。');
+      return request;
+    } catch {if(current()) note('學生帳密未載入，請重新讀取名冊。');}
   }
-  el('issueMissing').onclick=()=>review('只為尚未建立帳密的學生發放。已發放或已停用者不會變更。',()=>send('missing'));
-  el('confirmAccount').onclick=()=>action?.();
-  el('cancelAccount').onclick=()=>{action=null;el('accountReview').hidden=true;el('accountTools').hidden=false;};
-  el('accountReturn').onclick=()=>send('status');
-  el('printCards').onclick=()=>window.print();
-  el('accountClose').onclick=close;
-  dialog.oncancel=e=>{e.preventDefault();close();};
-  return {close,open(id){
-    if (!signedIn() || !id || id==='@new') return;
-    clear();term=id;dialog.showModal();return send('status');
-  }};
+  return {open,close};
 }

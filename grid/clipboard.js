@@ -1,4 +1,4 @@
-import {parseCSV} from '../imports/delimited.js';
+import {parseCSV} from '../imports/delimited.js?v=ecdad57';
 
 export function parsePaste(text, col, existing) {
   if (new TextEncoder().encode(text).length>2097152) throw Error('一次最多貼上 2 MB。');

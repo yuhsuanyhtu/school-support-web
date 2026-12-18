@@ -30,7 +30,7 @@ export function createCells({document, el, linesOf, isComposing, beginCompositio
         let next;
         if(event.key==='Enter'||event.key==='ArrowDown') next=[i+(event.shiftKey?-1:1),col];
         if(event.key==='ArrowUp') next=[i-1,col];
-        if(event.key==='Tab') next=event.shiftKey?(col?[i,0]:[i-1,1]):(col?[i+1,0]:[i,1]);
+        if(event.key==='Tab' && !(col===1 && !event.shiftKey && r.id)) next=event.shiftKey?(col?[i,0]:[i-1,1]):(col?[i+1,0]:[i,1]);
         if(next && linesOf()[next[0]]) {event.preventDefault();cellFocus(...next);}
       };
       r.fields.push(field);
@@ -38,6 +38,9 @@ export function createCells({document, el, linesOf, isComposing, beginCompositio
       if(key==='name') { r.note=document.createElement('span'); td.append(r.note); }
       r.tr.append(td);
     }
+    r.login=document.createElement('td');
+    r.secret=document.createElement('td');
+    r.tr.append(r.login,r.secret);
     const actions=document.createElement('td');
     r.remove=document.createElement('button');
     r.remove.type='button';

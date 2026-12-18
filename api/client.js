@@ -8,6 +8,7 @@ export function createClient(transport) {
     signIn: credential => credential === undefined ? call('signIn') : call('signIn', credential),
     signOut: ticket => call('signOut', ticket),
     workspace: ticket => call('workspace', ticket),
+    change: (login,password,next) => call('familyChange',login,password,next),
     lookup: (login,password) => call('familyLogin',login,password),
     marks(ticket) {
       return Object.freeze({

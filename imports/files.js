@@ -1,5 +1,5 @@
-import {xlsxRows} from './excel.js';
-import {parseCSV} from './delimited.js';
+import {xlsxRows} from './excel.js?v=ecdad57';
+import {parseCSV} from './delimited.js?v=ecdad57';
 
 export async function readRosterFile(file) {
   if(!file || file.size>2*1024*1024) throw Error('請選擇 2 MB 以內的名冊檔。');

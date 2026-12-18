@@ -38,3 +38,9 @@
 #roster #grid button{padding:4px 6px}
 #versions,#changeReview{padding:12px}
 }
+#grid{min-width:800px}
+#grid th:nth-child(2){width:11%}
+#grid th:nth-child(5){width:31%}
+#grid td:nth-child(4){padding:0 8px;font:14px monospace}
+#roster #grid td:nth-child(5) input{display:inline-block;width:calc(100% - 60px);font:15px monospace}
+#roster #grid td:nth-child(5) button{min-height:30px;font-size:13px;padding:3px 7px}
