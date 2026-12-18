@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="./styles/import.css">
 <link rel="stylesheet" href="./styles/grid.css">
 <link rel="stylesheet" href="./styles/layout.css">
+<link rel="stylesheet" href="./styles/marks.css">
 </head>
 <body>
 <main>
@@ -62,6 +63,7 @@
     <div id="env"></div>
     <p>已驗證的 Google 帳號<br><span id="teacher"></span></p>
     <button id="openRoster" type="button">班級名冊</button>
+    <button id="openMarks" type="button" hidden>月考登分</button>
     <button id="logout" type="button">登出教師端</button>
   </div>
   <p id="message" role="status" aria-live="polite"></p>
@@ -74,6 +76,7 @@
     <label id="quickFile">上傳檔案<input id="directFile" type="file" accept=".csv,.xlsx" aria-label="上傳檔案"></label>
     <details id="menu"><summary>更多 ▾</summary>
       <div id="menuPanel">
+        <button type="button" id="fromRoster" hidden>月考登分</button>
         <button type="button" id="history">版本紀錄</button>
         <button type="button" id="renameClass">重新命名班級</button>
         <button type="button" id="replace">覆蓋此班名冊</button>
@@ -168,7 +171,32 @@
   </div>
   <footer>學校支援系統<span id="rosterEnv"></span></footer>
 </article>
+<article id="marks" hidden aria-labelledby="examHeading">
+  <header>
+    <h1 id="examHeading" tabindex="-1">月考登分</h1>
+    <span id="examCount"></span>
+    <button id="examRoster" type="button">班級名冊</button>
+    <button id="examBack" type="button">教師工作區</button>
+    <button id="examLogout" type="button">登出</button>
+  </header>
+  <div class="examBar">
+    <select id="examClass" aria-label="登分班級"></select>
+    <select id="sitting" aria-label="考次"><option value="E1">第一次月考</option><option value="E2">第二次月考</option></select>
+    <button id="examReload" type="button">重新讀取</button>
+    <button id="examUndo" type="button" hidden>取消變更</button>
+    <span id="examStatus" role="status"></span>
+  </div>
+  <p id="examHelp">點第一格就能貼上 Excel 分數。可貼單科或七科，含座號、姓名時請連表頭一起貼。缺考請填「缺考」或按 F2。</p>
+  <p id="examEmpty" hidden>請先到「班級名冊」建立或加入學生，再回來登分。</p>
+  <div id="examScroll" hidden>
+    <table aria-label="七科月考原始分數" aria-describedby="examHelp">
+      <thead><tr id="examHeaders"></tr></thead>
+      <tbody id="examRows"></tbody>
+    </table>
+  </div>
+  <footer>Dev · 僅限虛構資料　空白代表尚未登分。月考與含平時共用原始分數，暫不套用校方分數限制。</footer>
+</article>
 </main>
-<script type="module" src="./standalone.js"></script>
+<script type="module" src="./standalone.js?v=070"></script>
 </body>
 </html>

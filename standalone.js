@@ -1,11 +1,12 @@
-import {mount} from './app.js';
+import {mount} from './app.js?v=070';
 import {config} from './config.js';
 import {createTransport} from './api/transport.js';
 import {googleSignIn} from './auth/google.js';
 
 const url = new URL(window.location.href);
-const direct = url.searchParams.get('roster') === '1';
+const direct = url.searchParams.get('marks') === '1' ? 'marks' : url.searchParams.get('roster') === '1';
 if (direct) {
+  url.searchParams.delete('marks');
   url.searchParams.delete('roster');
   window.history.replaceState(null, '', url);
 }

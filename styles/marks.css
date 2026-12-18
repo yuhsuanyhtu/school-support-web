@@ -1,0 +1,47 @@
+#openMarks{margin-bottom:12px}
+main:has(#marks:not([hidden])){display:block;padding:0;background:#fff}
+#marks{display:block;max-width:1180px;width:100%;margin:auto;padding:20px 24px;border:0;border-radius:0;box-shadow:none}
+#marks header,.examBar{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+#marks h1{font-size:24px;color:#103d37;margin:0}
+#examCount{margin-right:auto;border-radius:20px;background:#e5f3eb;padding:3px 10px;font-size:14px;color:#165949}
+#marks button,#marks select{width:auto;border:1px solid #c7dbd3;color:#164f46;background:#fff;border-radius:8px;padding:6px 12px;font:600 15px/1.45 system-ui;min-height:37px}
+#marks button:hover{background:#eff7f3}
+#marks :disabled{opacity:.5;cursor:default}
+#marks #examLogout{border-color:transparent}
+#marks select{max-width:min(100%,345px);background:#f8fbf9}
+#marks .examBar{margin:18px 0 10px}
+#marks p{font-size:14px;line-height:1.65;margin-bottom:12px;color:#45645d}
+#marks #examEmpty{padding:40px 16px;text-align:center;border:1px dashed #bfd4cc;border-radius:12px}
+#examStatus{font-size:14px;color:#146653;margin-left:auto}
+#examStatus[data-error=true]{color:#a0321d}
+#examScroll{max-height:calc(100dvh - 205px);min-height:210px;overflow:auto;border:1px solid #cbdcd5;border-radius:9px;scroll-padding:46px 0 0 193px}
+#marks table{width:100%;min-width:720px;table-layout:fixed;border-spacing:0;border-collapse:separate;font-size:15px;color:#183d39}
+#marks th,#marks td{padding:0;border:0;border-bottom:1px solid #e1ebe7;border-right:1px solid #e1ebe7;text-align:center}
+#marks th:first-child{width:60px}
+#marks thead th:nth-child(2){width:128px}
+#marks thead th{position:sticky;top:0;z-index:2;background:#e1f0e8;padding:9px 0;color:#21534a}
+#marks tr>:first-child,#marks tr>:nth-child(2){position:sticky;left:0;z-index:1}
+#marks tr>:nth-child(2){left:60px;text-align:left;padding-left:10px;overflow-wrap:anywhere}
+#marks thead tr>:nth-child(-n+2){z-index:3}
+#marks tbody tr>:nth-child(-n+2){background:#f9fbfa;font-weight:500}
+#marks tbody tr:focus-within>*{background:#edf8f3}
+#marks input{display:block;width:100%;min-height:40px;font:inherit;font-size:16px;text-align:center;border:none;color:#173c36;background:transparent;border-radius:0;padding:5px 1px;font-variant-numeric:tabular-nums}
+#marks input:focus{outline:2px solid #197262;outline-offset:-2px;background:#fff}
+#marks input[data-absent=true]{color:#834800;background:#fff2d0}
+#marks input[aria-invalid=true]{outline:2px solid #ba421e;outline-offset:-2px;background:#fff0ea}
+#marks footer{padding:8px 0;border:0;margin:0;font-size:13px}
+@media(max-width:700px){
+ #marks{padding:14px 10px}
+ #marks h1{font-size:21px}
+ #marks header,.examBar{gap:6px}
+ #marks button,#marks select{font-size:14px;padding:5px 7px}
+ #marks #examBack{display:none}
+ #marks .examBar{margin-top:12px}
+ #examCount{font-size:12px;padding:3px 6px}
+ #examStatus{margin:0}
+ #examScroll{max-height:calc(100dvh - 280px);scroll-padding-left:133px}
+ #marks th:first-child{width:42px}
+ #marks thead th:nth-child(2){width:86px}
+ #marks tr>:nth-child(2){left:42px;padding-left:5px}
+ #marks table{min-width:600px;font-size:14px}
+}

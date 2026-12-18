@@ -53,7 +53,8 @@ export function createSession({el, window, clock, api, onClose, onOpen, onLocked
       el('kicker').textContent = 'TEACHER WORKSPACE';
       el('heading').focus();
       notify('');
-      if (direct===true) onOpen();
+      el('openMarks').hidden = el('fromRoster').hidden = data.environment !== 'DEV';
+      if (direct===true || direct==='marks') onOpen(direct);
     } catch {
       if (id === generation) clear('無法進入教師端。請確認 Google 帳號已獲授權，或稍後重試。', true);
     }

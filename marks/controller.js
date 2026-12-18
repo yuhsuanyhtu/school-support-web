@@ -1,0 +1,143 @@
+import {validMark} from './paste.js';
+import {markGrid} from './grid.js';
+
+export function mountMarks({el,document,window,clock,api,signedIn,clear,openRoster}) {
+  let serial=0, timer, base, busy=false, blocked=false, dirty=false;
+  function notice(text,error=false) {
+    el('examStatus').textContent=text;
+    el('examStatus').dataset.error=String(error);
+  }
+  const grid=markGrid({el,document,confirm:text=>window.confirm(text),changed,notice});
+  function controls() {
+    for (const name of ['examClass','sitting','examBack','examRoster','examReload']) {
+      el(name).disabled=busy || (dirty && !blocked);
+    }
+    el('examUndo').hidden=!dirty || blocked || busy;
+    el('examClass').disabled ||= !base;
+    el('sitting').disabled ||= !base;
+  }
+  function reset() {
+    ++serial;
+    clock.clearTimeout(timer);
+    base=null; dirty=blocked=busy=false;
+    grid.reset();
+    el('examClass').replaceChildren();
+    el('examClass').value='';
+    el('examCount').textContent='';
+    el('examEmpty').hidden=true;
+    el('examScroll').hidden=true;
+    el('marks').hidden=true;
+    el('sitting').value='E1';
+    notice('');
+  }
+  function fail(code) {
+    busy=false; blocked=true;
+    grid.lock();
+    const text={
+      BUSY:'資料正在更新，請重新讀取後再試。',
+      STALE:'名冊或分數已在其他視窗更新。未覆蓋，請重新讀取。',
+      INVALID:'未儲存，請核對資料後重新讀取。'
+    }[code] || '無法確認儲存結果，請重新讀取核對。';
+    notice(text,true);
+    controls();
+  }
+  function matches(data,id,sitting) {
+    return data && (id==='@open'||id===data.classId) && data.sitting===sitting &&
+      data.classes.some(c=>c.id===data.classId) && data.subjects.length===7 &&
+      data.students.every(st=>st.marks.length===7 && st.marks.every(validMark)) && data.revision;
+  }
+  async function load(id,sitting) {
+    const request=++serial;
+    clock.clearTimeout(timer);
+    grid.reset(); base=null;
+    el('examCount').textContent='';
+    el('examScroll').hidden=el('examEmpty').hidden=true;
+    busy=true; dirty=blocked=false; controls();
+    notice('正在讀取班級與分數…');
+    try {
+      const data=await api.load(id,sitting);
+      if (request!==serial) return;
+      if (data.error==='EMPTY') {
+        busy=false; controls();
+        el('examEmpty').hidden=false;
+        notice(''); return;
+      }
+      if (data.error || !matches(data,id,sitting)) return fail(data.error);
+      base=data;
+      el('examClass').replaceChildren();
+      for (const item of data.classes) {
+        const option=document.createElement('option');
+        option.value=item.id; option.textContent=item.name;
+        el('examClass').append(option);
+      }
+      el('examClass').value=data.classId;
+      el('sitting').value=sitting;
+      grid.render(data);
+      el('examEmpty').hidden=!!data.students.length;
+      el('examScroll').hidden=!data.students.length;
+      busy=false; controls(); changed();
+    } catch {
+      if (request===serial) clear('連線中斷或登入已失效，請重新登入。',true);
+    }
+  }
+  function evaluate() {
+    const rows=grid.read();
+    const changedRows=rows.filter(({marks},i)=>marks.some((x,c)=>x!==base.students[i].marks[c]));
+    const complete=rows.filter(({marks})=>marks.every(x=>x!=='' && validMark(x))).length;
+    el('examCount').textContent=complete+' / '+rows.length+' 人已填齊';
+    dirty=changedRows.length>0;
+    return {changes:changedRows,invalid:changedRows.some(row=>!row.marks.every(validMark))};
+  }
+  function changed() {
+    clock.clearTimeout(timer);
+    if (!base || blocked) return;
+    const {invalid}=evaluate();
+    controls();
+    if (invalid) return notice('請更正紅框欄位，填入數字、缺考或留白。',true);
+    if (busy) return;
+    if (!dirty) return notice('已開啟自動儲存');
+    notice('等待儲存…');
+    timer=clock.setTimeout(save,950);
+  }
+  async function save() {
+    if (!base || busy || blocked || !signedIn()) return;
+    const {changes,invalid}=evaluate();
+    if (invalid || !changes.length) return changed();
+    const request=++serial;
+    busy=true; controls(); notice('正在儲存…');
+    try {
+      const result=await api.save(base.classId,base.sitting,{revision:base.revision,changes});
+      if (request!==serial) return;
+      if (result.error || !matches(result,base.classId,base.sitting) ||
+          result.students.length!==base.students.length ||
+          result.students.some((s,i)=>s.id!==base.students[i].id)) return fail(result.error);
+      base=result;
+      busy=false;
+      changed();
+      if (!dirty) notice('已儲存');
+    } catch {
+      if (request===serial) clear('儲存結果尚未確認，請重新登入核對分數。',true);
+    }
+  }
+  function open(id='@open') {
+    if (!signedIn() || el('openMarks').hidden) return;
+    reset();
+    el('home').hidden=true; el('marks').hidden=false;
+    el('examHeading').focus();
+    return load(id,'E1');
+  }
+  el('openMarks').onclick=()=>open();
+  el('examClass').onchange=el('sitting').onchange=()=>load(el('examClass').value,el('sitting').value);
+  el('examReload').onclick=()=>load(el('examClass').value || '@open',el('sitting').value);
+  el('examUndo').onclick=()=>{grid.render(base);changed();};
+  el('examBack').onclick=()=>{reset();el('home').hidden=false;el('openMarks').focus();};
+  el('examRoster').onclick=()=>{const id=base?.classId; reset(); openRoster(id);};
+  el('examLogout').onclick=()=>{
+    if (dirty && !window.confirm('仍有分數尚未確認儲存，確定登出？')) return;
+    el('logout').onclick();
+  };
+  window.addEventListener('beforeunload',e=>{
+    if (dirty || (base && busy)) {e.preventDefault();e.returnValue=true;}
+  });
+  return {open,reset};
+}

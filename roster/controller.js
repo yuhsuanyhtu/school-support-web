@@ -4,7 +4,7 @@ import {createImports} from '../imports/controller.js';
 import {createEditor} from './single.js';
 import {createClasses} from './classes.js';
 
-export function mountRoster({el, document, window, clock, service, signedIn, clear}) {
+export function mountRoster({el, document, window, clock, service, signedIn, clear, openMarks}) {
   const state = {
     term: '', busy: false, loaded: false, editing: null, renaming: false,
     currentSeats: new Set(), rosterRequest: 0
@@ -64,6 +64,7 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
     el('applyBatch').disabled = !imports.canImport();
     el('pasteText').disabled = el('switchInput').disabled = el('upload').disabled = el('cancelBatch').disabled = state.busy;
     classes.classControls();
+    el('fromRoster').disabled=el('back').disabled || !state.loaded || isNew();
   }
   function emptyList() {
     state.loaded = false;
@@ -161,14 +162,21 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
       }
     }
   }
-  el('openRoster').onclick = () => {
+  function open(id='@open') {
     if (!signedIn() || el('staff').hidden) return;
     el('home').hidden = true;
     el('roster').hidden = false;
     el('rosterEnv').textContent = ' · ' + el('env').textContent;
-    state.term='@open';
+    state.term=id;
     el('rosterHeading').focus();
     rosterAction();
+  };
+  el('openRoster').onclick = () => open();
+  el('fromRoster').onclick = () => {
+    if (el('fromRoster').disabled) return;
+    const id=state.term;
+    closeRoster();
+    openMarks(id);
   };
   el('back').onclick = () => { closeRoster(); el('openRoster').focus(); };
   el('exit').onclick = el('logout').onclick;
@@ -178,7 +186,7 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
   el('roster').onkeydown=e=>{if(e.key==='Escape') el('menu').open=false;};
 
   return {
-    open: () => el('openRoster').onclick(),
+    open,
     reset() { history.clear(); closeRoster(); }
   };
 }

@@ -1,21 +1,26 @@
-import {createSession} from './auth/session.js';
-import {createClient} from './api/client.js';
-import {mountRoster} from './roster/controller.js';
+import {createSession} from './auth/session.js?v=070';
+import {createClient} from './api/client.js?v=070';
+import {mountMarks} from './marks/controller.js';
+import {mountRoster} from './roster/controller.js?v=070';
 
 export function mount({transport, document, window, clock = window, direct = false, onLocked}) {
   const api = createClient(transport);
   const el = id => document.getElementById(id);
   const session = createSession({
     el, window, clock, api,
-    onOpen: () => roster.open(),
-    onClose: () => roster.reset(), onLocked
+    onOpen: direct => direct==='marks' && !el('openMarks').hidden ? marks.open() : roster.open(),
+    onClose: () => { marks.reset(); roster.reset(); }, onLocked
   });
   const roster = mountRoster({
     el, document, window, clock,
     service: api.roster(session.ticket),
     signedIn: () => !!session.ticket(),
-    clear: session.clear
+    clear: session.clear, openMarks: id => marks.open(id)
   });
-  if (direct) session.enter(true);
+  const marks = mountMarks({
+    el,document,window,clock,api:api.marks(session.ticket),signedIn:()=>!!session.ticket(),
+    clear:session.clear,openRoster:id=>roster.open(id)
+  });
+  if (direct) session.enter(direct);
   return {enter:session.enter};
 }

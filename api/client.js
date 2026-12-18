@@ -8,6 +8,12 @@ export function createClient(transport) {
     signIn: credential => credential === undefined ? call('signIn') : call('signIn', credential),
     signOut: ticket => call('signOut', ticket),
     workspace: ticket => call('workspace', ticket),
+    marks(ticket) {
+      return Object.freeze({
+        load: (id,sitting) => call('getExam',ticket(),id,sitting,'exam'),
+        save: (id,sitting,patch) => call('saveExam',ticket(),id,sitting,patch)
+      });
+    },
     roster(ticket) {
       const invoke = (op, ...args) => call(op, ticket(), ...args);
       return Object.freeze({
