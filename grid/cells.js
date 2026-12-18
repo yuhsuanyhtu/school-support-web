@@ -38,9 +38,9 @@ export function createCells({document, el, linesOf, isComposing, beginCompositio
       if(key==='name') { r.note=document.createElement('span'); td.append(r.note); }
       r.tr.append(td);
     }
-    r.login=document.createElement('td');
+    r.numberCell=document.createElement('td');
     r.secret=document.createElement('td');
-    r.tr.append(r.login,r.secret);
+    r.tr.append(r.numberCell,r.secret);
     const actions=document.createElement('td');
     r.remove=document.createElement('button');
     r.remove.type='button';

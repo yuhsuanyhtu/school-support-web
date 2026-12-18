@@ -1,9 +1,18 @@
-import {renderResults} from './results.js?v=ecdad57';
+import {renderResults} from './results.js?v=041';
 
 // One authenticated read. Switching exams never requests student identifiers.
-export function mountLookup({document,window,lookup,change}) {
+export function mountLookup({document,window,lookup,change,classes}) {
   const el=id=>document.getElementById(id);
   const account=el('account'), password=el('password'), submit=el('submit');
+  const group=el('group');
+  group.onchange=()=>{
+    const label=group.value?'座號':'學號';
+    el('identifier').textContent=label;
+    account.placeholder='輸入'+label;
+    account.inputMode=group.value?'numeric':'text';
+    account.value=password.value='';
+    obscure();status('');
+  };
   let login='';
   function clearForm(){
     for(const id of ['current','next','repeat']) el(id).value='';
@@ -43,13 +52,13 @@ export function mountLookup({document,window,lookup,change}) {
     el('feedback').dataset.error=String(error);
   }
   function busy(state) {
-    account.disabled=password.disabled=submit.disabled=el('reveal').disabled=state;
+    group.disabled=account.disabled=password.disabled=submit.disabled=el('reveal').disabled=state;
     submit.textContent=state ? '查詢中…' : '登入查詢　→';
   }
   function reset(message='') {
     login='';clearForm();el('changePanel').open=false;
     ++generation;window.clearTimeout(timer);
-    account.value=password.value='';
+    group.value='';group.onchange();
     obscure(); busy(false);
     el('exam').onchange=null;
     el('exam').replaceChildren();el('rows').replaceChildren();
@@ -69,8 +78,8 @@ export function mountLookup({document,window,lookup,change}) {
   el('lookup').onsubmit=async event=>{
     event.preventDefault();
     if (submit.disabled || el('welcome').hidden) return;
-    const user=account.value.trim().toUpperCase(), secret=password.value.trim();
-    if (!user || !secret) return status('請填寫學生帳號和密碼。',true);
+    const user={term:group.value,value:account.value.trim()}, secret=password.value.trim();
+    if (!user.value || !secret) return status(group.value?'請填寫座號和密碼。':'請填寫學號和密碼。',true);
     const request=++generation;
     obscure();password.value='';busy(true);status('正在查詢…');
     try {
@@ -88,12 +97,18 @@ export function mountLookup({document,window,lookup,change}) {
     } catch {
       if (request!==generation) return;
       reset();
-      account.value=user;
-      status('無法登入。請確認學生帳號與密碼，或稍後再試。',true);
+      group.value=user.term;group.onchange();account.value=user.value;
+      status('無法登入。請確認班級、座號或學號及密碼，或稍後再試。',true);
       password.focus();
     }
   };
   window.addEventListener('pagehide',()=>reset());
   window.addEventListener('pageshow',e=>{if(e.persisted)reset();});
   reset();
+  if (classes) classes().then(items=>{
+    for (const {id,name} of items) {
+      const option=document.createElement('option');
+      option.value=id;option.textContent=name;group.append(option);
+    }
+  }).catch(()=>{if (!el('welcome').hidden) status('班級清單載入失敗，請重新整理或使用學號。',true);});
 }

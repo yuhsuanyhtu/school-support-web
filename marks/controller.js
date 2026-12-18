@@ -1,5 +1,5 @@
-import {validMark,readableMark,scoreHint} from './rules.js?v=ecdad57';
-import {mountRelease} from '../family/release.js?v=ecdad57';
+import {validMark,readableMark,scoreHint} from './rules.js';
+import {mountRelease} from '../family/release.js?v=041';
 import {assessmentControls} from './assessments.js?v=080';
 import {markGrid} from './grid.js?v=080';
 

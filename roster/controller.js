@@ -1,9 +1,9 @@
-import {mountAccounts} from '../family/accounts.js?v=ecdad57';
-import {createGrid} from '../grid/controller.js?v=ecdad57';
-import {createHistory} from '../grid/history.js?v=ecdad57';
-import {createImports} from '../imports/controller.js?v=ecdad57';
-import {createEditor} from './single.js?v=ecdad57';
-import {createClasses} from './classes.js?v=ecdad57';
+import {mountAccounts} from '../family/accounts.js?v=041';
+import {createGrid} from '../grid/controller.js?v=041';
+import {createHistory} from '../grid/history.js';
+import {createImports} from '../imports/controller.js';
+import {createEditor} from './single.js';
+import {createClasses} from './classes.js';
 
 export function mountRoster({el, document, window, clock, service, signedIn, clear, openMarks}) {
   const state = {

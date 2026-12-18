@@ -1,10 +1,10 @@
-import {cellData, keyOf, byId} from './rows.js?v=ecdad57';
-import {createCells} from './cells.js?v=ecdad57';
-import {parsePaste} from './clipboard.js?v=ecdad57';
-import {showReview} from './review.js?v=ecdad57';
-import {bindToolbar} from './toolbar.js?v=ecdad57';
-import {validateGrid} from './validation.js?v=ecdad57';
-import {revision, bindSavedRows} from './commit.js?v=ecdad57';
+import {cellData, keyOf, byId} from './rows.js';
+import {createCells} from './cells.js?v=041';
+import {parsePaste} from './clipboard.js';
+import {showReview} from './review.js';
+import {bindToolbar} from './toolbar.js';
+import {validateGrid} from './validation.js';
+import {revision, bindSavedRows} from './commit.js';
 
 export function createGrid({accounts, el, document, window, clock, state, history, service, notice, controls,
   draft, importing, isNew, signedIn, clear, seatReminder, rosterAction, display, emptyList,

@@ -5,13 +5,13 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>教師入口 · School Support</title>
-<link rel="stylesheet" href="./styles/base.css?v=ecdad57">
-<link rel="stylesheet" href="./styles/roster.css?v=ecdad57">
-<link rel="stylesheet" href="./styles/import.css?v=ecdad57">
-<link rel="stylesheet" href="./styles/grid.css?v=ecdad57">
-<link rel="stylesheet" href="./styles/layout.css?v=ecdad57">
-<link rel="stylesheet" href="./styles/marks.css?v=ecdad57">
-<link rel="stylesheet" href="./styles/access.css?v=ecdad57">
+<link rel="stylesheet" href="./styles/base.css">
+<link rel="stylesheet" href="./styles/roster.css">
+<link rel="stylesheet" href="./styles/import.css">
+<link rel="stylesheet" href="./styles/grid.css?v=041">
+<link rel="stylesheet" href="./styles/layout.css">
+<link rel="stylesheet" href="./styles/marks.css?v=041">
+<link rel="stylesheet" href="./styles/access.css?v=041">
 </head>
 <body>
 <main>
@@ -149,7 +149,7 @@
       <p id="passwordNotice" role="status"></p>
       <div id="gridWrap">
         <table id="grid" aria-label="可編輯班級名冊" aria-describedby="gridHelp">
-          <thead><tr><th scope="col">列</th><th scope="col">座號</th><th scope="col">姓名</th><th scope="col">學生帳號</th><th scope="col">Password</th><th scope="col" aria-label="操作"></th></tr></thead>
+          <thead><tr><th scope="col">列</th><th scope="col">座號</th><th scope="col">姓名</th><th scope="col">學號（選填）</th><th scope="col">Password</th><th scope="col" aria-label="操作"></th></tr></thead>
           <tbody id="gridRows"></tbody>
         </table>
       </div>
@@ -226,8 +226,8 @@
   <div id="releaseTitle"></div>
   <p id="releaseInfo" role="status"></p>
   <button type="button" id="releaseChange" disabled>開放本次成績</button>
-  <p>開放後若更新名冊或分數，請重新核對並開放。學生帳密可在「班級名冊」設定。</p>
+  <p>開放後若更新名冊或分數，請重新核對並開放。學號與密碼可在「班級名冊」設定。</p>
 </dialog>
-<script type="module" src="./standalone.js?v=ecdad57"></script>
+<script type="module" src="./standalone.js?v=041"></script>
 </body>
 </html>
