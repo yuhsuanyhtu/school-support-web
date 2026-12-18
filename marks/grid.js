@@ -1,4 +1,5 @@
-import {planPaste,validMark} from './paste.js';
+import {planPaste} from './paste.js?v=072';
+import {validMark,scoreHint} from './rules.js';
 
 export function markGrid({document,el,review,changed,notice}) {
   let fields=[], roster=[], subjects=[];
@@ -8,7 +9,9 @@ export function markGrid({document,el,review,changed,notice}) {
     el('examRows').replaceChildren();
   }
   function style(field) {
-    field.setAttribute('aria-invalid',String(!validMark(field.value)));
+    const invalid=!validMark(field.value);
+    field.setAttribute('aria-invalid',String(invalid));
+    field.title=invalid ? scoreHint : '';
     field.dataset.absent=String(field.value==='缺考');
   }
   function paste(event,r,c) {

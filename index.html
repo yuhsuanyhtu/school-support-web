@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="./styles/import.css">
 <link rel="stylesheet" href="./styles/grid.css">
 <link rel="stylesheet" href="./styles/layout.css">
-<link rel="stylesheet" href="./styles/marks.css?v=071">
+<link rel="stylesheet" href="./styles/marks.css?v=072">
 </head>
 <body>
 <main>
@@ -191,7 +191,7 @@
     <button type="button" id="examApply">確認貼上</button>
     <button type="button" id="examCancel">取消</button>
   </div>
-  <p id="examHelp">點第一格就能貼上 Excel 分數。可貼單科或七科，含座號、姓名時請連表頭一起貼。缺考請填「缺考」或按 F2。</p>
+  <p id="examHelp">分數 -100～+999，最多兩位小數。缺考請填「缺考」或按 F2，補考直接改原格。從 Excel 貼上時，若含座號或姓名請連表頭一起貼。</p>
   <p id="examEmpty" hidden>請先到「班級名冊」建立或加入學生，再回來登分。</p>
   <div id="examScroll" hidden>
     <table aria-label="七科月考原始分數" aria-describedby="examHelp">
@@ -199,9 +199,9 @@
       <tbody id="examRows"></tbody>
     </table>
   </div>
-  <footer>Dev · 僅限虛構資料　空白代表尚未登分。月考與含平時共用原始分數，暫不套用校方分數限制。</footer>
+  <footer>Dev · 僅限虛構資料　空白代表尚未登分。月考與含平時共用原始分數。</footer>
 </article>
 </main>
-<script type="module" src="./standalone.js?v=071"></script>
+<script type="module" src="./standalone.js?v=072"></script>
 </body>
 </html>

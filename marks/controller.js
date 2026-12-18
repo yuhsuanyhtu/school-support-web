@@ -1,5 +1,5 @@
-import {validMark} from './paste.js';
-import {markGrid} from './grid.js?v=071';
+import {validMark,readableMark,scoreHint} from './rules.js';
+import {markGrid} from './grid.js?v=072';
 
 export function mountMarks({el,document,window,clock,api,signedIn,clear,openRoster}) {
   let serial=0, timer, base, busy=false, blocked=false, dirty=false;
@@ -70,7 +70,7 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
   function matches(data,id,sitting) {
     return data && (id==='@open'||id===data.classId) && data.sitting===sitting &&
       data.classes.some(c=>c.id===data.classId) && data.subjects.length===7 &&
-      data.students.every(st=>st.marks.length===7 && st.marks.every(validMark)) && data.revision;
+      data.students.every(st=>st.marks.length===7 && st.marks.every(readableMark)) && data.revision;
   }
   async function load(id,sitting) {
     const request=++serial;
@@ -108,19 +108,31 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
   }
   function evaluate() {
     const rows=grid.read();
-    const changedRows=rows.filter(({marks},i)=>marks.some((x,c)=>x!==base.students[i].marks[c]));
+    let invalid=false;
+    const changedRows=rows.filter(({marks},i)=>{
+      let edited=false;
+      marks.forEach((value,c)=>{
+        if (value===base.students[i].marks[c]) return;
+        edited=true;
+        if (!validMark(value)) invalid=true;
+      });
+      return edited;
+    });
     const complete=rows.filter(({marks})=>marks.every(x=>x!=='' && validMark(x))).length;
     el('examCount').textContent=complete+' / '+rows.length+' 人已填齊';
     dirty=changedRows.length>0;
-    return {changes:changedRows,invalid:changedRows.some(row=>!row.marks.every(validMark))};
+    return {changes:changedRows,invalid};
   }
   function changed() {
     clock.clearTimeout(timer);
     if (!base || blocked) return;
     const {invalid}=evaluate();
     controls();
-    if (invalid) return notice('請更正紅框欄位，填入數字、缺考或留白。',true);
+    if (invalid) return notice('未儲存，請更正紅框欄位。'+scoreHint,true);
     if (busy) return;
+    if (!dirty && base.students.some(row=>!row.marks.every(validMark))) {
+      return notice('紅框內有不符合新規則的舊分數，已保留原值。'+scoreHint,true);
+    }
     if (!dirty) return notice('已開啟自動儲存');
     notice('等待儲存…');
     timer=clock.setTimeout(save,950);

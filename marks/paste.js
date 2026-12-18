@@ -1,6 +1,4 @@
-export function validMark(value) {
-  return value === '' || value === '缺考' || (value.length <= 24 && /^\d+(?:\.\d+)?$/.test(value));
-}
+import {validMark,scoreHint} from './rules.js';
 
 // Do not drop empty rows. A blank must never shift scores to a different student.
 export function planPaste(text, students, subjects, start, column) {
@@ -31,7 +29,7 @@ export function planPaste(text, students, subjects, start, column) {
     });
     columns.forEach((c,j)=>{
       const value=values[j+labels.length];
-      if (!validMark(value)) throw Error('第 '+(i+1)+' 列的'+subjects[c]+'請填數字、缺考或留白。');
+      if (!validMark(value)) throw Error('第 '+(i+1)+' 列的'+subjects[c]+'未貼上。'+scoreHint);
       edits.push({r,c,value});
     });
   });
