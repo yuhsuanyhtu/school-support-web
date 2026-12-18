@@ -1,5 +1,5 @@
 import {validMark} from './paste.js';
-import {markGrid} from './grid.js';
+import {markGrid} from './grid.js?v=071';
 
 export function mountMarks({el,document,window,clock,api,signedIn,clear,openRoster}) {
   let serial=0, timer, base, busy=false, blocked=false, dirty=false;
@@ -7,12 +7,37 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
     el('examStatus').textContent=text;
     el('examStatus').dataset.error=String(error);
   }
-  const grid=markGrid({el,document,confirm:text=>window.confirm(text),changed,notice});
+  let pending=null;
+  function review(message,button,apply) {
+    if (blocked || pending) return;
+    pending=apply;
+    el('examPrompt').textContent=message;
+    el('examApply').textContent=button;
+    el('examReview').hidden=false;
+    grid.lock(true);
+    controls();
+    el('examCancel').focus();
+  }
+  function dismiss() {
+    pending=null;
+    el('examReview').hidden=true;
+    el('examPrompt').textContent='';
+    grid.lock(blocked);
+    controls();
+  }
+  el('examApply').onclick=()=>{
+    const apply=pending;
+    dismiss();
+    if (signedIn() && !blocked) apply?.();
+  };
+  el('examCancel').onclick=dismiss;
+  const grid=markGrid({el,document,review,changed,notice});
   function controls() {
     for (const name of ['examClass','sitting','examBack','examRoster','examReload']) {
-      el(name).disabled=busy || (dirty && !blocked);
+      el(name).disabled=!!pending || busy || (dirty && !blocked);
     }
-    el('examUndo').hidden=!dirty || blocked || busy;
+    el('examUndo').hidden=!dirty || blocked || busy || !!pending;
+    el('examLogout').disabled=!!pending;
     el('examClass').disabled ||= !base;
     el('sitting').disabled ||= !base;
   }
@@ -21,6 +46,7 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
     clock.clearTimeout(timer);
     base=null; dirty=blocked=busy=false;
     grid.reset();
+    dismiss();
     el('examClass').replaceChildren();
     el('examClass').value='';
     el('examCount').textContent='';
@@ -32,7 +58,7 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
   }
   function fail(code) {
     busy=false; blocked=true;
-    grid.lock();
+    dismiss();
     const text={
       BUSY:'資料正在更新，請重新讀取後再試。',
       STALE:'名冊或分數已在其他視窗更新。未覆蓋，請重新讀取。',
@@ -133,7 +159,7 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
   el('examBack').onclick=()=>{reset();el('home').hidden=false;el('openMarks').focus();};
   el('examRoster').onclick=()=>{const id=base?.classId; reset(); openRoster(id);};
   el('examLogout').onclick=()=>{
-    if (dirty && !window.confirm('仍有分數尚未確認儲存，確定登出？')) return;
+    if (dirty) return review('仍有分數尚未確認儲存，確定登出？','確認登出',()=>el('logout').onclick());
     el('logout').onclick();
   };
   window.addEventListener('beforeunload',e=>{

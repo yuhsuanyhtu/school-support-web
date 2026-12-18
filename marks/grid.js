@@ -1,6 +1,6 @@
 import {planPaste,validMark} from './paste.js';
 
-export function markGrid({document,el,confirm,changed,notice}) {
+export function markGrid({document,el,review,changed,notice}) {
   let fields=[], roster=[], subjects=[];
   function reset() {
     fields=[]; roster=[]; subjects=[];
@@ -17,14 +17,18 @@ export function markGrid({document,el,confirm,changed,notice}) {
       const text=event.clipboardData.getData('text/plain');
       if (!text) return;
       const edits=planPaste(text,roster,subjects,r,c);
-      const count=edits.filter(({r,c,value})=>fields[r][c].value && fields[r][c].value!==value).length;
-      if (count && !confirm('將覆蓋 '+count+' 格已有分數（包含清空）。確定貼上？')) return;
-      for (const {r,c,value} of edits) {
-        const field=fields[r][c];
-        field.value=value;
-        style(field);
-      }
-      changed();
+      const previous=edits.filter(({r,c,value})=>fields[r][c].value && fields[r][c].value!==value);
+      const apply=()=>{
+        for (const {r,c,value} of edits) {
+          const field=fields[r][c];
+          field.value=value;
+          style(field);
+        }
+        changed();
+      };
+      if (!previous.length) return apply();
+      const cleared=previous.filter(x=>!x.value).length;
+      review('將更改 '+(previous.length-cleared)+' 格已有分數，清空 '+cleared+' 格。','確認貼上',apply);
     } catch (e) { notice(e.message,true); }
   }
   function input(r,c) {
@@ -70,5 +74,5 @@ export function markGrid({document,el,confirm,changed,notice}) {
   function read() {
     return fields.map((row,r)=>({id:roster[r].id,marks:row.map(field=>field.value)}));
   }
-  return {reset,render,read,lock:()=>fields.forEach(row=>row.forEach(field=>{field.disabled=true;}))};
+  return {reset,render,read,lock:disabled=>fields.forEach(row=>row.forEach(field=>{field.disabled=disabled;}))};
 }

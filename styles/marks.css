@@ -45,3 +45,8 @@ main:has(#marks:not([hidden])){display:block;padding:0;background:#fff}
  #marks tr>:nth-child(2){left:42px;padding-left:5px}
  #marks table{min-width:600px;font-size:14px}
 }
+
+#examReview{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 14px;margin-bottom:10px;background:#fff5db;border-radius:8px;color:#69420e}
+#examPrompt{margin-right:auto;font-weight:600}
+#marks #examApply{background:#145c50;color:white;border-color:#145c50}
+#marks #examScroll input:disabled{opacity:1}
