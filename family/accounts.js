@@ -1,13 +1,89 @@
 // Keep credentials out of grid drafts, undo snapshots and ordinary roster requests.
-export function mountAccounts({el,document,window,api,signedIn}) {
+export function mountAccounts({el,document,window,api,signedIn,controls}) {
   let serial=0;
   const note=text=>{el('passwordNotice').textContent=text;};
-  function close(){++serial;note('');}
-  async function open(term,lines) {
+  let busy=false;
+  const valid=value=>value.length>=8 && value.length<=64 && !/[\s\x00-\x1f\x7f]/.test(value);
+  function paste(event,row,lines) {
+    event.preventDefault();
+    event.stopPropagation?.();
+    if(busy || !signedIn() || event.target?.disabled || event.target?.readOnly) return;
+    const start=lines.indexOf(row);
+    const raw=event.clipboardData?.getData('text/plain');
+    if(!raw || start<0) return;
+    const values=raw.replace(/\r\n?/g,'\n').replace(/\n$/,'').split('\n');
+    if(values.length>500 || raw.includes('\t')) return note('請只貼上 Password 一欄，每次最多 500 列。');
+    const edits=[];
+    for(const [offset,value] of values.entries()) {
+      if(value==='' || value==='***') continue;
+      const target=lines[start+offset];
+      if(!target?.name.trim() || !valid(value) || (target.id && !target.passwordEditor)) {
+        return note('第 '+(start+offset+1)+' 列尚無學生、正在載入或密碼格式不符。請輸入 8–64 個字元，不含空白。整批未變更。');
+      }
+      if(target.id && !target.passwordEditor.enabled && values.length>1)
+        return note('第 '+(start+offset+1)+' 列已停用。請單獨啟用或留空該列，整批未變更。');
+      if(!target.id || value!==target.passwordEditor.value) edits.push({target,value});
+    }
+    if(!edits.length) return note('沒有需要變更的密碼。');
+    if(edits.some(e=>e.target.id) && edits.some(e=>!e.target.id))
+      return note('請先儲存名冊後再一起貼上。整批未變更。');
+    if(edits.length>1 && edits.some(e=>e.target.id) &&
+       !window.confirm('將依目前列順序設定 '+edits.length+' 筆密碼，空白列略過。確定更新？')) return;
+    const saved=edits.filter(e=>e.target.id);
+    for(const {target,value} of edits) if(!target.id) target.passwordDraft.value=value;
+    if(saved.length) return apply(saved,serial);
+    note('密碼已填入，名冊儲存後會依學生逐筆更新。');
+  }
+  function draft(row,lines) {
+    if(row.id || el('openMarks').hidden || !signedIn()) return;
+    const field=document.createElement('input');
+    field.autocomplete='off';field.spellcheck=false;
+    field.placeholder='可貼上密碼';
+    field.setAttribute('aria-label','第 '+(lines.indexOf(row)+1)+' 列密碼');
+    field.onpaste=e=>paste(e,row,lines);
+    field.oninput=()=>{
+      const bad=field.value && (!row.name.trim()||!valid(field.value));
+      field.setAttribute('aria-invalid',String(!!bad));
+      note(bad?'請先填姓名，密碼需 8–64 個字元，不含空白。':'名冊儲存後會設定密碼。');
+    };
+    row.passwordDraft=field;
+    row.secret.replaceChildren(field);
+  }
+  function ready(lines) {
+    const index=lines.findIndex(row=>row.passwordDraft?.value && (!row.name.trim()||!valid(row.passwordDraft.value)));
+    if(index<0) return true;
+    note('第 '+(index+1)+' 列缺少姓名或密碼無效，請修正後儲存名冊。');
+    return false;
+  }
+  async function apply(edits,request) {
+    busy=true;controls();
+    let count=0;
+    try {
+      for(const {target,value} of edits) {
+        if(request!==serial || !signedIn()) return;
+        const editor=target.passwordEditor;
+        if(!editor || editor.disabled) throw Error();
+        if(editor.value===value && editor.enabled) {count++;continue;}
+        editor.value=value;
+        const ok=await editor.onchange();
+        if(request!==serial || !signedIn()) return;
+        if(!ok) throw Error();
+        count++;
+        note('密碼已儲存 '+count+' / '+edits.length+' 筆。');
+      }
+    } catch {
+      if(request===serial) note('密碼已確認 '+count+' / '+edits.length+' 筆。其餘未確認，已停止。請重新讀取後核對，勿重複貼上。');
+    } finally {
+      if(request===serial){busy=false;controls();}
+    }
+  }
+  function close(){++serial;busy=false;note('');}
+  async function open(term,lines,pending=new Map()) {
     close();
     if (!signedIn() || el('openMarks').hidden || !lines.some(r=>r.id)) return;
     const request=serial;
     const current=()=>request===serial && signedIn();
+    if(pending.size){busy=true;controls();}
     note('讀取學號與密碼中…');
     try {
       const data=await api.accounts(term,{op:'inline'});
@@ -15,6 +91,7 @@ export function mountAccounts({el,document,window,api,signedIn}) {
       const people=new Map(data.people.map(p=>[p.id,p]));
       for (const row of lines) {
         if (!row.id) continue;
+        row.passwordDraft=null;
         const person=people.get(row.id);
         if (!person) throw Error();
         const number=document.createElement('input');
@@ -51,6 +128,12 @@ export function mountAccounts({el,document,window,api,signedIn}) {
           input.autocomplete='off';input.spellcheck=false;input.value=person.enabled?person.password:'';
           input.placeholder=person.enabled?'':'已停用';
           input.setAttribute('aria-label',row.name+' 的密碼');
+          row.passwordEditor=input;
+          row.disableButton=disable;
+          input.readOnly=busy;
+          disable.disabled=busy;
+          input.enabled=person.enabled;
+          input.onpaste=e=>{if(current())return paste(e,row,lines);e.preventDefault();};
           input.onfocus=()=>input.select();
           input.onkeydown=e=>{
             if (e.isComposing) return;
@@ -81,6 +164,7 @@ export function mountAccounts({el,document,window,api,signedIn}) {
               Object.assign(person,{enabled:true,password:cmd.password,version:result.version});
               renderCell();
               note('密碼已更新，請私下交給該家庭。');
+              return true;
             } catch {
               if (current()) note('無法確認密碼是否更新。請重新讀取名冊後核對。');
             }
@@ -92,9 +176,12 @@ export function mountAccounts({el,document,window,api,signedIn}) {
         }
         renderCell();
       }
-      note('儲存名冊後可修改學號或 Password，按 Enter 或移開焦點儲存。*** 代表密碼已隱藏。請勿分享整份名冊。');
+      if(pending.size) {
+        const targets=new Map(lines.filter(r=>r.id).map(r=>[r.id,r]));
+        await apply(Array.from(pending,([id,value])=>({target:targets.get(id),value})),request);
+      } else note('Password 可直接輸入或貼上一欄，空白列略過。按 Enter 或移開焦點儲存。*** 代表密碼已隱藏。');
       return request;
-    } catch {if(current()) note('學號與密碼未載入，請重新讀取名冊。');}
+    } catch {if(current()) {busy=false;controls();note('學號與密碼未載入，密碼未確認。請重新讀取名冊。');}}
   }
-  return {open,close};
+  return {open,close,draft,ready,get busy(){return busy;}};
 }

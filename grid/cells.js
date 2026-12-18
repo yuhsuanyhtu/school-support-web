@@ -1,4 +1,4 @@
-export function createCells({document, el, linesOf, isComposing, beginComposition, endComposition, inspectGrid, pasteCells, canRemove, removeLine}) {
+export function createCells({onAppend,document, el, linesOf, isComposing, beginComposition, endComposition, inspectGrid, pasteCells, canRemove, removeLine}) {
   function cellFocus(row,col) {
     const field=linesOf()[row]?.fields[col];
     if (field) { field.focus(); field.select?.(); }
@@ -30,7 +30,7 @@ export function createCells({document, el, linesOf, isComposing, beginCompositio
         let next;
         if(event.key==='Enter'||event.key==='ArrowDown') next=[i+(event.shiftKey?-1:1),col];
         if(event.key==='ArrowUp') next=[i-1,col];
-        if(event.key==='Tab' && !(col===1 && !event.shiftKey && r.id)) next=event.shiftKey?(col?[i,0]:[i-1,1]):(col?[i+1,0]:[i,1]);
+        if(event.key==='Tab' && !(col===1 && !event.shiftKey && (r.id || r.passwordDraft))) next=event.shiftKey?(col?[i,0]:[i-1,1]):(col?[i+1,0]:[i,1]);
         if(next && linesOf()[next[0]]) {event.preventDefault();cellFocus(...next);}
       };
       r.fields.push(field);
@@ -51,6 +51,7 @@ export function createCells({document, el, linesOf, isComposing, beginCompositio
     markSeat(r);
     r.tr.append(actions);
     linesOf().push(r);
+    onAppend?.(r);
     el('gridRows').append(r.tr);
   }
   function markSeat(r){

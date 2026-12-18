@@ -1,4 +1,4 @@
-import {mount} from './app.js?v=041';
+import {mount} from './app.js?v=045';
 import {config} from './config.js';
 import {createTransport} from './api/transport.js';
 import {googleSignIn} from './auth/google.js';

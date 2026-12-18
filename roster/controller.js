@@ -1,5 +1,5 @@
-import {mountAccounts} from '../family/accounts.js?v=041';
-import {createGrid} from '../grid/controller.js?v=041';
+import {mountAccounts} from '../family/accounts.js?v=045';
+import {createGrid} from '../grid/controller.js?v=045';
 import {createHistory} from '../grid/history.js';
 import {createImports} from '../imports/controller.js';
 import {createEditor} from './single.js';
@@ -10,7 +10,7 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
     term: '', busy: false, loaded: false, editing: null, renaming: false,
     currentSeats: new Set(), rosterRequest: 0
   };
-  const accounts=mountAccounts({el,document,window,clock,api:service,signedIn});
+  const accounts=mountAccounts({el,document,window,clock,api:service,signedIn,controls});
   const history = createHistory();
   const notice = (text, error = false) => {
     el('rosterNotice').textContent = text;
@@ -97,9 +97,9 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
     el('roster').hidden = true;
     el('home').hidden = false;
   }
-  function display(rows,action='重新讀取',retain=false) {
-    if(!retain) grid.setGrid(rows,action);
-    else grid.loadPasswords();
+  function display(rows,action='重新讀取',retain=false,credentials) {
+    if(!retain) grid.setGrid(rows,action,credentials);
+    else grid.loadPasswords(credentials);
     state.currentSeats = new Set(rows.map(r=>r.seat));
     seatReminder(rows);
     editor.displayStudents(rows);
