@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'">
+<title>成績查詢 · 學生與家長</title>
+<link rel="stylesheet" href="./styles/family.css?v=090">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><svg width="34" height="34" aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 12q9-2 17 4 8-6 17-4v20q-8-2-17 4-8-6-17-4zM20 16v20"/><circle fill="#d58b30" stroke="none" cx="20" cy="6" r="4"/>
+  </svg>學校支援系統</div>
+  <a id="teacherLink" href="./">教師入口 <span aria-hidden="true">↗</span></a>
+  <button type="button" id="signOut" hidden>登出</button>
+</header>
+<main>
+  <article class="welcome" id="welcome" aria-labelledby="title">
+    <div class="art" aria-hidden="true">
+      <span>學習紀錄</span>
+      <strong>每一次努力，<br>都值得看見。</strong>
+      <svg class="campus" aria-hidden="true" viewBox="0 0 380 322">
+    <defs>
+      <pattern id="windows" patternUnits="userSpaceOnUse" width="26" height="33" x="8" y="9">
+        <path fill="#29675e" d="M0 0h14v22H0z"/><path stroke="#abc9b8" d="M7 0v22M0 9h14"/>
+      </pattern>
+      <g id="tree"><path fill="#72b291" d="M0 0Q-38 0-18-48Q0-102 18-48Q38 0 0 0"/><path stroke="#215e51" stroke-width="3" fill="none" d="M0 20v-67M0-20l-11-13M0-7l11-16"/></g>
+    </defs>
+    <circle cx="258" cy="90" r="55" fill="#f5d383"/>
+    <path fill="none" stroke="#98c8ad" stroke-width="2" stroke-linecap="round" d="M72 55q8-4 15 4q4-10 13-10M122 82q6-4 12 2q4-8 11-8"/>
+    <path fill="#36836c" d="M0 167Q64 124 154 168T380 137V322H0"/>
+    <path fill="#80b999" d="M0 172Q145 216 380 164V322H0"/>
+    <path fill="#e8ddbc" d="M50 161H328V273H50z"/>
+    <path fill="#d58760" d="M36 171L60 138H319L343 171z"/>
+    <path fill="url(#windows)" d="M59 180H319V240H59z"/>
+    <path fill="#fcf1d0" d="M139 262V134L189 96L239 134V262z"/>
+    <path stroke="#bc684c" stroke-width="10" fill="none" d="M126 144l63-51 63 51"/>
+    <circle cx="189" cy="149" r="20" fill="#fffdf0" stroke="#357765" stroke-width="5"/>
+    <path fill="none" stroke="#174e48" stroke-width="3" stroke-linecap="round" d="M189 136v13l8 6"/>
+    <path fill="#27665a" d="M166 262V214a23 23 0 0 1 46 0V262"/>
+    <path stroke="#efcf9c" stroke-width="3" d="M189 231v30M166 227h46"/>
+    <path fill="#bcd6a9" d="M0 249Q187 264 380 250V322H0"/>
+    <path fill="#f4e7bb" d="M167 257h44l64 65H95z"/>
+    <use href="#tree" x="46" y="248"/><use href="#tree" x="317" y="236"/><use href="#tree" x="347" y="253"/>
+    <path fill="#286956" d="M0 248Q85 249 159 322H0M380 239Q291 246 222 322H380"/>
+    <path fill="#17473f" d="M0 282Q94 274 124 322H0M380 272Q315 266 260 322H380"/>
+  </svg>
+    </div>
+    <section class="login">
+      <div class="eyebrow">學生與家長</div>
+      <h1 id="title" tabindex="-1">成績查詢</h1>
+      <p class="intro">請使用老師提供的學生帳號和密碼。<br>家長與學生共用同一組帳密。</p>
+      <form id="lookup" autocomplete="off">
+        <label for="account">學生帳號</label>
+        <input id="account" type="text" required maxlength="32" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="輸入學生帳號">
+        <label for="password">學生密碼</label>
+        <div class="password">
+          <input id="password" type="password" required maxlength="100" autocomplete="off" spellcheck="false" placeholder="輸入學生密碼">
+          <button type="button" id="reveal" aria-label="顯示密碼" aria-pressed="false">顯示</button>
+        </div>
+        <p id="feedback" role="status" aria-live="polite"></p>
+        <button id="submit" class="primary" type="submit" disabled>登入查詢 <span aria-hidden="true">→</span></button>
+      </form>
+      <p class="help">忘記帳號或密碼？請聯絡老師重新發給。</p>
+    </section>
+  </article>
+  <article id="results" class="report" hidden aria-labelledby="resultHeading">
+    <header class="summary">
+      <div class="eyebrow">個人成績</div>
+      <h1 id="resultHeading" tabindex="-1"></h1>
+      <p id="classInfo"></p>
+      <svg aria-hidden="true" viewBox="0 0 180 100">
+        <circle cx="134" cy="38" r="25" fill="#f9d98c"/>
+        <path fill="#86c4a7" d="M0 100Q45 18 110 62T180 56V100Z"/>
+        <path fill="#418873" d="M39 100Q120 39 180 77V100Z"/>
+        <path fill="none" stroke="#397b6a" stroke-width="2" stroke-linecap="round" d="M47 25q5-5 10 0 5-5 10 0M77 11q4-4 8 0 4-4 8 0"/>
+      </svg>
+    </header>
+    <div class="details">
+      <div id="scores">
+        <label for="exam">考試名稱</label>
+        <select id="exam"></select>
+        <table aria-label="各科成績">
+          <thead><tr><th scope="col">科目</th><th scope="col">成績</th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <p id="unfilled" role="status">「未登分」表示老師尚未填入分數。</p>
+      </div>
+      <div id="empty" hidden>
+        <h2>目前沒有開放查詢的成績</h2>
+        <p>老師開放後，請重新登入查看。</p>
+      </div>
+    </div>
+    <footer>僅顯示老師已開放的成績。此頁將在登入 5 分鐘後自動登出。</footer>
+  </article>
+</main>
+<footer class="environment">開發測試環境 · 僅供模擬資料使用</footer>
+<script type="module" src="./family/start.js?v=090"></script>
+</body>
+</html>

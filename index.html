@@ -10,7 +10,8 @@
 <link rel="stylesheet" href="./styles/import.css">
 <link rel="stylesheet" href="./styles/grid.css">
 <link rel="stylesheet" href="./styles/layout.css">
-<link rel="stylesheet" href="./styles/marks.css?v=080">
+<link rel="stylesheet" href="./styles/marks.css?v=090">
+<link rel="stylesheet" href="./styles/access.css?v=090">
 </head>
 <body>
 <main>
@@ -58,6 +59,7 @@
     <div id="googleLogin"></div>
     <button id="login" type="button">使用 Google 帳號繼續</button>
     <button id="cancel" type="button" hidden>取消登入</button>
+    <a class="familyPortal" href="./family.html">學生與家長成績查詢 →</a>
   </div>
   <div id="staff" hidden>
     <div id="env"></div>
@@ -73,6 +75,7 @@
 <article id="roster" hidden aria-labelledby="rosterHeading">
   <header>
     <h1 id="rosterHeading" tabindex="-1">班級名冊</h1><span id="total"></span><span id="missingSeats" role="status" hidden></span>
+    <button type="button" id="studentAccounts" hidden disabled>學生帳密</button>
     <label id="quickFile">上傳檔案<input id="directFile" type="file" accept=".csv,.xlsx" aria-label="上傳檔案"></label>
     <details id="menu"><summary>更多 ▾</summary>
       <div id="menuPanel">
@@ -183,6 +186,7 @@
     <select id="examClass" aria-label="登分班級"></select>
     <select id="sitting" aria-label="考次"><option value="E1">第一次月考</option><option value="E2">第二次月考</option></select>
     <button id="examNew" type="button" disabled>＋ 新增考試</button>
+    <button id="releaseExam" type="button" disabled>開放查詢</button>
     <button id="examReload" type="button">重新讀取</button>
     <button id="examUndo" type="button" hidden>取消變更</button>
     <span id="examStatus" role="status"></span>
@@ -216,6 +220,33 @@
   <footer>Dev · 僅限虛構資料　空白代表尚未登分。小考各自儲存，尚未計入平時成績。</footer>
 </article>
 </main>
-<script type="module" src="./standalone.js?v=080"></script>
+<dialog id="accountDialog" aria-labelledby="accountHeading">
+  <div class="familyHead"><h2 id="accountHeading">學生帳密</h2><button type="button" id="accountClose">關閉</button></div>
+  <div id="accountClass"></div>
+  <p id="accountNotice" role="status"></p>
+  <div id="accountTools" hidden>
+    <p>學生與家長共用一組帳密。密碼只在發放時顯示，忘記時可重新設定。</p>
+    <button id="issueMissing" type="button">建立尚未發放的帳密</button>
+    <div id="accountRows"></div>
+  </div>
+  <div id="accountReview" hidden>
+    <p id="accountQuestion"></p>
+    <div class="familyHead"><button type="button" id="cancelAccount">取消</button><button type="button" id="confirmAccount">確認</button></div>
+  </div>
+  <div id="issued" hidden>
+    <p>請分別交給各家庭，勿傳送整份名單。關閉或 5 分鐘後，這些密碼將不再顯示。</p>
+    <div class="familyHead"><button type="button" id="printCards">列印個別通知單</button><button type="button" id="accountReturn">回到名單</button></div>
+    <div id="cards"></div>
+  </div>
+  <a href="./family.html" id="familyAddress" target="_blank" rel="noopener noreferrer">開啟學生與家長查詢頁 ↗</a>
+</dialog>
+<dialog id="releaseDialog" aria-labelledby="releaseHeading">
+  <div class="familyHead"><h2 id="releaseHeading">開放查詢</h2><button type="button" id="releaseClose">關閉</button></div>
+  <div id="releaseTitle"></div>
+  <p id="releaseInfo" role="status"></p>
+  <button type="button" id="releaseChange" disabled>開放本次成績</button>
+  <p>開放後若更新名冊或分數，請重新核對並開放。學生帳密可在「班級名冊」設定。</p>
+</dialog>
+<script type="module" src="./standalone.js?v=090"></script>
 </body>
 </html>

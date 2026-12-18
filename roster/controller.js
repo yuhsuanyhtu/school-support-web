@@ -1,3 +1,4 @@
+import {mountAccounts} from '../family/accounts.js?v=090';
 import {createGrid} from '../grid/controller.js';
 import {createHistory} from '../grid/history.js';
 import {createImports} from '../imports/controller.js';
@@ -8,6 +9,10 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
   const state = {
     term: '', busy: false, loaded: false, editing: null, renaming: false,
     currentSeats: new Set(), rosterRequest: 0
+  };
+  const accounts=mountAccounts({el,document,window,clock,api:service,signedIn});
+  el('studentAccounts').onclick=()=>{
+    if (!el('studentAccounts').disabled) return accounts.open(state.term);
   };
   const history = createHistory();
   const notice = (text, error = false) => {
@@ -65,6 +70,7 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
     el('pasteText').disabled = el('switchInput').disabled = el('upload').disabled = el('cancelBatch').disabled = state.busy;
     classes.classControls();
     el('fromRoster').disabled=el('back').disabled || !state.loaded || isNew();
+    el('studentAccounts').disabled=el('fromRoster').disabled || state.renaming;
   }
   function emptyList() {
     state.loaded = false;
@@ -82,6 +88,7 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
     el('empty').hidden = true;
   }
   function closeRoster() {
+    accounts.close();
     ++state.rosterRequest;
     state.term = '';
     classes.reset();

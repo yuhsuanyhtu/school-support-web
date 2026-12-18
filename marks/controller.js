@@ -1,4 +1,5 @@
 import {validMark,readableMark,scoreHint} from './rules.js';
+import {mountRelease} from '../family/release.js?v=090';
 import {assessmentControls} from './assessments.js?v=080';
 import {markGrid} from './grid.js?v=080';
 
@@ -8,6 +9,8 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
     el('examStatus').textContent=text;
     el('examStatus').dataset.error=String(error);
   }
+  const release=mountRelease({el,api,signedIn});
+  el('releaseExam').onclick=()=>{if (!el('releaseExam').disabled) return release.open(base);};
   let pending=null;
   function review(message,button,apply) {
     if (blocked || pending) return;
@@ -44,6 +47,7 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
       el(name).disabled=creating || !!pending || busy || (dirty && !blocked);
     }
     el('examNew').disabled=creating || !base?.students.length || blocked || !!pending || busy || dirty;
+    el('releaseExam').disabled=el('examNew').disabled;
     el('examUndo').hidden=!dirty || blocked || busy || !!pending;
     el('examLogout').disabled=!!pending;
     el('examClass').disabled ||= !base;
@@ -53,7 +57,7 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
     ++serial;
     clock.clearTimeout(timer);
     base=null; dirty=blocked=busy=creating=false;
-    catalog.close(); catalog.setOptions();
+    release.close(); catalog.close(); catalog.setOptions();
     grid.reset();
     dismiss();
     el('examClass').replaceChildren();

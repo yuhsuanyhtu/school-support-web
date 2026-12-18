@@ -8,8 +8,10 @@ export function createClient(transport) {
     signIn: credential => credential === undefined ? call('signIn') : call('signIn', credential),
     signOut: ticket => call('signOut', ticket),
     workspace: ticket => call('workspace', ticket),
+    lookup: (login,password) => call('familyLogin',login,password),
     marks(ticket) {
       return Object.freeze({
+        release: (id,sitting,command) => call('familyRelease',ticket(),id,sitting,command),
         create: (id,details) => call('createAssessment',ticket(),id,details),
         load: (id,sitting) => call('getExam',ticket(),id,sitting,'exam'),
         save: (id,sitting,patch) => call('saveExam',ticket(),id,sitting,patch)
@@ -18,6 +20,7 @@ export function createClient(transport) {
     roster(ticket) {
       const invoke = (op, ...args) => call(op, ticket(), ...args);
       return Object.freeze({
+        accounts: (id,command) => invoke('familyAccounts',id,command),
         load: id => invoke('getRoster', id, true),
         save: (id, row) => invoke('saveStudent', id, row),
         append: (id, rows) => invoke('importRoster', id, rows),
