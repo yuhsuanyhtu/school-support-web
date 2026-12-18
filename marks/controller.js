@@ -1,7 +1,9 @@
+import {mountReport} from './report.js?v=0100';
+import {mountSubjects} from './subjects.js?v=0100';
 import {validMark,readableMark,scoreHint} from './rules.js';
-import {mountRelease} from '../family/release.js?v=041';
-import {assessmentControls} from './assessments.js?v=080';
-import {markGrid} from './grid.js?v=080';
+import {mountRelease} from '../family/release.js?v=0100';
+import {assessmentControls} from './assessments.js?v=0100';
+import {markGrid} from './grid.js?v=0100';
 
 export function mountMarks({el,document,window,clock,api,signedIn,clear,openRoster}) {
   let serial=0, timer, base, busy=false, blocked=false, dirty=false;
@@ -9,6 +11,10 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
     el('examStatus').textContent=text;
     el('examStatus').dataset.error=String(error);
   }
+  const report=mountReport({document,el,api,signedIn});
+  const subjects=mountSubjects({document,el,api,signedIn,show});
+  el('reportOpen').onclick=()=>{if (!el('reportOpen').disabled) return report.open(base);};
+  el('subjectsOpen').onclick=()=>{if (!el('subjectsOpen').disabled) subjects.open(base);};
   const release=mountRelease({el,api,signedIn});
   el('releaseExam').onclick=()=>{if (!el('releaseExam').disabled) return release.open(base);};
   let pending=null;
@@ -47,7 +53,8 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
       el(name).disabled=creating || !!pending || busy || (dirty && !blocked);
     }
     el('examNew').disabled=creating || !base?.students.length || blocked || !!pending || busy || dirty;
-    el('releaseExam').disabled=el('examNew').disabled;
+    el('reportOpen').disabled=el('subjectsOpen').disabled=el('examNew').disabled || !base?.plan || !['E1','E2'].includes(base?.sitting);
+    el('releaseExam').disabled=el('examNew').disabled || ['C1','C2'].includes(base?.sitting);
     el('examUndo').hidden=!dirty || blocked || busy || !!pending;
     el('examLogout').disabled=!!pending;
     el('examClass').disabled ||= !base;
@@ -57,7 +64,7 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
     ++serial;
     clock.clearTimeout(timer);
     base=null; dirty=blocked=busy=creating=false;
-    release.close(); catalog.close(); catalog.setOptions();
+    report.close(); subjects.close(); release.close(); catalog.close(); catalog.setOptions();
     grid.reset();
     dismiss();
     el('examClass').replaceChildren();
@@ -83,8 +90,8 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
   function matches(data,id,sitting) {
     if (!data || !Array.isArray(data.assessments)) return false;
     const entry=data.assessments.find(a=>a.id===sitting);
-    if (!entry && sitting!=='E1' && sitting!=='E2') return false;
-    const width=entry && entry.subject!=='all' ? 1 : 7;
+    if (!entry && !['E1','E2','C1','C2'].includes(sitting)) return false;
+    const width=entry ? (entry.subject==='all'?7:1) : (data.plan?.items.length||7);
     return (id==='@open'||id===data.classId) && data.sitting===sitting &&
       data.classes.some(c=>c.id===data.classId) && data.subjects.length===width &&
       data.students.every(st=>st.marks.length===width && st.marks.every(readableMark)) && data.revision;
@@ -98,7 +105,7 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
       el('examClass').append(option);
     }
     el('examClass').value=data.classId;
-    catalog.setOptions(data.assessments,data.sitting);
+    catalog.setOptions(data.assessments,data.sitting,data.availableSubjects);
     grid.render(data);
     el('examEmpty').hidden=!!data.students.length;
     el('examScroll').hidden=!data.students.length;
@@ -210,7 +217,7 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
   el('openMarks').onclick=()=>open();
   el('examClass').onchange=()=>{
     const selected=el('sitting').value;
-    const sitting=selected==='E2'?'E2':'E1';
+    const sitting=['E2','C1','C2'].includes(selected)?selected:'E1';
     catalog.setOptions([],sitting);
     return load(el('examClass').value,sitting);
   };

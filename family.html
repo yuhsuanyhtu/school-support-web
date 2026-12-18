@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; form-action 'none'; base-uri 'none'; object-src 'none'">
 <title>成績查詢 · 學生與家長</title>
-<link rel="stylesheet" href="./styles/family.css?v=041">
+<link rel="stylesheet" href="./styles/family.css?v=0100">
 </head>
 <body>
 <header class="top">
@@ -84,6 +84,7 @@
       <div id="scores">
         <label for="exam">考試名稱</label>
         <select id="exam"></select>
+        <p id="summary" aria-live="polite"></p>
         <table aria-label="各科成績">
           <thead><tr><th scope="col">科目</th><th scope="col">成績</th></tr></thead>
           <tbody id="rows"></tbody>
@@ -110,6 +111,6 @@
   </article>
 </main>
 <footer class="environment">開發測試環境 · 僅供模擬資料使用</footer>
-<script type="module" src="./family/start.js?v=041"></script>
+<script type="module" src="./family/start.js?v=0100"></script>
 </body>
 </html>

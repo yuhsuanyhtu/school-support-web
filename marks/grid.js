@@ -1,5 +1,5 @@
-import {planPaste} from './paste.js?v=080';
-import {validMark,scoreHint} from './rules.js?v=ecdad57';
+import {planPaste} from './paste.js?v=0100';
+import {validMark,scoreHint} from './rules.js';
 
 export function markGrid({document,el,review,changed,notice}) {
   let fields=[], roster=[], subjects=[];

@@ -82,3 +82,8 @@ td,thead th:last-child{text-align:right}
 }
 @media(max-width:355px){.art{height:85px}.art strong{font-size:17px;top:calc(50% - 26px)}.login{padding:20px 17px}}
 #changePanel summary{cursor:pointer;color:var(--green)}#changeForm input{display:block;width:100%;margin:4px 0 12px}#changeForm{display:block}
+.above,.below{font-weight:700}
+.above{color:#174ea6}
+.below{color:#b02029}
+.comparison{display:block;line-height:1.6;white-space:normal}
+#summary:empty{display:none}

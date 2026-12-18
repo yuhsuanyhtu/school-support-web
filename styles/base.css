@@ -31,3 +31,5 @@ section{min-height:0;padding:34px 26px 30px}footer{margin-top:22px;padding-top:1
 }
 @media(max-width:380px){.campus{width:110px}}
 #openRoster{margin-bottom:12px}
+#idleNotice{position:fixed;bottom:1rem;left:5%;right:5%;z-index:999;background:#fff4ce;color:#382d0a;padding:1rem;border:1px solid #bc912e}
+#draft{width:100%;white-space:pre}

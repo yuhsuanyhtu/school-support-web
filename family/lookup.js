@@ -1,4 +1,4 @@
-import {renderResults} from './results.js?v=041';
+import {renderResults} from './results.js?v=0100';
 
 // One authenticated read. Switching exams never requests student identifiers.
 export function mountLookup({document,window,lookup,change,classes}) {
@@ -62,7 +62,7 @@ export function mountLookup({document,window,lookup,change,classes}) {
     obscure(); busy(false);
     el('exam').onchange=null;
     el('exam').replaceChildren();el('rows').replaceChildren();
-    el('classInfo').textContent=el('resultHeading').textContent='';
+    el('summary').textContent=el('classInfo').textContent=el('resultHeading').textContent='';
     el('results').hidden=el('signOut').hidden=true;
     el('welcome').hidden=el('teacherLink').hidden=false;
     status(message);

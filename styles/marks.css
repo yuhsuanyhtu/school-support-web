@@ -69,3 +69,14 @@ main:has(#marks:not([hidden])){display:block;padding:0;background:#fff}
  #marks #assessmentName{flex-basis:calc(100% - 75px)}
  #examScroll[data-single=true]{max-height:calc(100dvh - 300px)}
 }
+#reportDialog,#subjectsDialog{max-width:94vw;max-height:90vh;padding:1.3rem;border:1px solid #a2b8c2;border-radius:16px;color:#193848}
+#subjectsDialog{width:38rem}
+#subjectFields{border:0;padding:0;min-width:0}
+#subjectList{max-height:46vh;overflow:auto;margin-bottom:12px}
+#subjectList div{display:grid;grid-template-columns:minmax(4em,2fr) minmax(4em,1fr) auto auto auto;gap:5px;margin-bottom:6px}
+#subjectList input{min-width:0;width:100%}
+#reportDialog label{display:block;margin:10px 0}
+#reportDialog textarea{display:block;width:100%}
+.reportScroll{max-height:50vh;overflow:auto}
+#reportBody td{padding:7px;white-space:nowrap;text-align:right;border-bottom:1px solid #dee6ec}
+#reportBody tr:first-child{position:sticky;top:0;background:#e2f3ed;font-weight:bold}

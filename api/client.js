@@ -6,6 +6,7 @@ export function createClient(transport) {
   const call = (method, ...args) => transport.request(method, ...args);
   return {
     signIn: credential => credential === undefined ? call('signIn') : call('signIn', credential),
+    renew: ticket => call('renew',ticket),
     signOut: ticket => call('signOut', ticket),
     workspace: ticket => call('workspace', ticket),
     classes: () => call('familyClasses'),
@@ -13,6 +14,8 @@ export function createClient(transport) {
     lookup: (login,password) => call('familyLogin',login,password),
     marks(ticket) {
       return Object.freeze({
+        subjects: (id,sitting,revision,items) => call('saveSubjects',ticket(),id,sitting,revision,items),
+        report: (id,sitting,view,command) => call('report',ticket(),id,sitting,view,command),
         release: (id,sitting,command) => call('familyRelease',ticket(),id,sitting,command),
         create: (id,details) => call('createAssessment',ticket(),id,details),
         load: (id,sitting) => call('getExam',ticket(),id,sitting,'exam'),

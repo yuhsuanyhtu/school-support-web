@@ -14,7 +14,11 @@ function loadGoogle() {
 export function googleSignIn({clientId, transport, target, retry, enter}) {
   let generation = 0;
   let expiry;
+  let first=true;
   async function prepare() {
+    let auto=false;
+    try {auto=first && !document.cookie.split('; ').includes('schoolManual=1');} catch {}
+    first=false;
     const id = ++generation;
     clearTimeout(expiry);
     target.textContent = '準備 Google 登入中…';
@@ -24,7 +28,7 @@ export function googleSignIn({clientId, transport, target, retry, enter}) {
       if (id !== generation) return;
       if (!/^[a-f0-9]{64}$/.test(nonce)) throw Error('BAD_CHALLENGE');
       gis.initialize({
-        client_id:clientId, nonce, auto_select:false, ux_mode:'popup',
+        client_id:clientId, nonce, auto_select:auto, ux_mode:'popup',
         callback: ({credential}) => {
           if (id !== generation || !credential) return;
           ++generation;
@@ -35,6 +39,7 @@ export function googleSignIn({clientId, transport, target, retry, enter}) {
       });
       target.replaceChildren();
       gis.renderButton(target,{theme:'outline',size:'large',text:'signin_with',locale:'zh_TW'});
+      if(auto) {try {gis.prompt();} catch {}}
       expiry = setTimeout(() => {
         ++generation;
         target.textContent = '登入連結已逾時。';
