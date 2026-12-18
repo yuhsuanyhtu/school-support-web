@@ -1,1 +1,1 @@
-export const config = Object.freeze({endpoint:'', clientId:''});
+export const config = Object.freeze({"clientId":"1085976955520-28q257q1smg438p58nuhqk2nhpsja1ob.apps.googleusercontent.com","endpoint":"https://script.google.com/macros/s/AKfycbx7HHx0wLecnBXPKcOCbBLrfOt_VTw9j_6Z7-5IEU0RXufd8LCTxWpvUVMvcIGcvLKcBw/exec"});
