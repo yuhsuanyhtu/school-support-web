@@ -42,6 +42,7 @@ export function createCells({onAppend,document, el, linesOf, isComposing, beginC
     r.secret=document.createElement('td');
     r.tr.append(r.numberCell,r.secret);
     const actions=document.createElement('td');
+    r.actions=actions;
     r.remove=document.createElement('button');
     r.remove.type='button';
     r.remove.textContent='刪除';
