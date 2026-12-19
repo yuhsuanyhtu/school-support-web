@@ -8,10 +8,10 @@
 <link rel="stylesheet" href="./styles/base.css">
 <link rel="stylesheet" href="./styles/roster.css">
 <link rel="stylesheet" href="./styles/import.css">
-<link rel="stylesheet" href="./styles/grid.css?v=0100">
+<link rel="stylesheet" href="./styles/grid.css?v=0101">
 <link rel="stylesheet" href="./styles/layout.css">
-<link rel="stylesheet" href="./styles/marks.css?v=0100">
-<link rel="stylesheet" href="./styles/access.css?v=0100">
+<link rel="stylesheet" href="./styles/marks.css?v=0101">
+<link rel="stylesheet" href="./styles/access.css?v=0101">
 </head>
 <body>
 <div id="idleNotice" role="alert" hidden>即將鎖定，請確認儲存狀態。<button id="stay" type="button">繼續使用</button></div>
@@ -139,7 +139,7 @@
         <button id="undoGrid" type="button" class="quiet" hidden>取消變更</button>
         <button id="saveGrid" type="button" hidden>立即儲存</button>
       </div>
-      <p id="gridHelp">直接先貼姓名，再點選 Password 貼上一欄密碼。座號由老師填寫，可留白或跳號。</p>
+      <p id="gridHelp">座號、姓名、學號與可見 Password 可逐格編輯或向下貼上。若 Password 顯示 ***，請先按同列「重設密碼」。</p>
       <div id="versions" hidden>
         <div class="paneltitle"><h2>本次登入的版本</h2><button id="closeHistory" class="quiet" type="button">關閉紀錄</button></div>
         <p>依班級保留初始版和最近 10 個舊版。還原會另存新版。登出、逾時或重新整理後清除紀錄。</p>
@@ -261,6 +261,6 @@
   <button type="button" id="releaseChange" disabled>開放本次成績</button>
   <p>開放後若更新名冊或分數，請重新核對並開放。學號與密碼可在「班級名冊」設定。</p>
 </dialog>
-<script type="module" src="./standalone.js?v=0100"></script>
+<script type="module" src="./standalone.js?v=0101"></script>
 </body>
 </html>
