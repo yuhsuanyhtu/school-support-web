@@ -2,7 +2,7 @@
 export function mountAccounts({el,document,window,api,signedIn,controls}) {
   let serial=0;
   const note=text=>{el('passwordNotice').textContent=text;};
-  let busy=false;
+  let busy=false,activeTerm='';
   const valid=value=>value.length>=8 && value.length<=64 && !/[\s\x00-\x1f\x7f]/.test(value);
   const validNumber=value=>/^[A-Za-z0-9-]{1,32}$/.test(value);
   function paste(event,row,lines) {
@@ -40,10 +40,12 @@ export function mountAccounts({el,document,window,api,signedIn,controls}) {
     note('密碼已填入，名冊儲存後會依學生逐筆更新。');
   }
   function pasteNumbers(event,row,lines) {
+    const raw=event.clipboardData?.getData('text/plain');
+    if(raw?.includes('\t')) return pasteCredentials(event,row,lines,raw);
     event.preventDefault();
     event.stopPropagation?.();
     if(busy || !signedIn() || event.target?.disabled) return;
-    const start=lines.indexOf(row), raw=event.clipboardData?.getData('text/plain');
+    const start=lines.indexOf(row);
     if(!raw || start<0) return;
     const values=raw.replace(/\r\n?/g,'\n').replace(/\n$/,'').split('\n');
     if(values.length>500 || raw.includes('\t')) return note('請只貼上學號一欄，每次最多 500 列。');
@@ -64,6 +66,64 @@ export function mountAccounts({el,document,window,api,signedIn,controls}) {
     for(const {target,value} of edits) if(!target.id) target.numberDraft.value=value;
     if(saved.length) return applyNumbers(saved,serial);
     note('學號已填入，名冊儲存後會依學生逐筆更新。');
+  }
+  async function pasteCredentials(event,row,lines,raw) {
+    event.preventDefault();
+    event.stopPropagation?.();
+    if(busy || !signedIn() || event.target?.disabled) return;
+    const start=lines.indexOf(row);
+    if(!raw || start<0) return;
+    let values=raw.replace(/\r\n?/g,'\n').split('\n').map(line=>line.split('\t'));
+    if(values.length>1 && values.at(-1).every(value=>value==='')) values.pop();
+    if(values[0]?.length===2 && /^學號|student (id|number)/i.test(values[0][0].trim()) &&
+       /^password$/i.test(values[0][1].trim())) values.shift();
+    if(!values.length || values.length>500 || values.some(cells=>cells.length!==2))
+      return note('請從學號欄貼上「學號＋Password」兩欄，每次最多 500 列。整批未變更。');
+    const edits=[];
+    for(const [offset,[number,password]] of values.entries()) {
+      const target=lines[start+offset];
+      if(!target?.name.trim() || number && !validNumber(number) || password && !valid(password))
+        return note('第 '+(start+offset+1)+' 列尚無學生，或學號／Password 格式不符。整批未變更。');
+      const numberEditor=target.id?target.numberEditor:target.numberDraft;
+      const passwordEditor=target.id?target.passwordEditor:target.passwordDraft;
+      if(!numberEditor || !passwordEditor)
+        return note('第 '+(start+offset+1)+' 列正在載入，整批未變更。');
+      if(target.id && !passwordEditor.canEdit)
+        return note('第 '+(start+offset+1)+' 列密碼已由家庭修改。請先按同列「重設密碼」，整批未變更。');
+      edits.push({target,number,password});
+    }
+    if(edits.some(edit=>edit.target.id) && edits.some(edit=>!edit.target.id))
+      return note('貼上範圍跨越已儲存與新增列。請先儲存名冊後再貼上，整批未變更。');
+    if(!edits[0].target.id) {
+      edits.forEach(({target,number,password})=>{
+        target.numberDraft.value=number;
+        target.passwordDraft.value=password;
+      });
+      note('已填入 '+edits.length+' 筆學號與 Password；儲存名冊後會依學生列設定。');
+      return;
+    }
+    if(!window.confirm('將依目前列順序套用 '+edits.length+' 筆學號與 Password；空白 Password 會鎖定帳號。確定更新？')) return;
+    const request=serial;
+    busy=true;controls();note('批次儲存學號與 Password 中…');
+    try {
+      const changes=edits.map(({target,number,password})=>({id:target.id,
+        previousNumber:target.numberEditor.value,number,version:target.account.version,password}));
+      const result=await api.accounts(activeTerm,{op:'inlineBatch',changes});
+      if(request!==serial || !signedIn()) return;
+      if(result.error) {
+        const messages={DUPLICATE:'批次資料含重複或已使用的學號，整批未變更。',
+          PROTECTED:'批次範圍含家庭已修改的密碼，請先逐列按「重設密碼」。整批未變更。',
+          STALE:'名冊或帳密已在其他視窗變更，整批未變更。請重新讀取。'};
+        note(messages[result.error]||'學號或 Password 格式不符，整批未變更。');
+        return;
+      }
+      note('學號與 Password 已儲存 '+edits.length+' / '+edits.length+' 筆。');
+      await open(activeTerm,lines);
+    } catch {
+      if(request===serial) note('無法確認批次更新結果。請重新讀取名冊後核對，勿重複貼上。');
+    } finally {
+      if(request===serial){busy=false;controls();}
+    }
   }
   function draft(row,lines) {
     if(row.id || el('openMarks').hidden || !signedIn()) return;
@@ -149,9 +209,10 @@ export function mountAccounts({el,document,window,api,signedIn,controls}) {
       if(request===serial){busy=false;controls();}
     }
   }
-  function close(){++serial;busy=false;note('');}
+  function close(){++serial;busy=false;activeTerm='';note('');}
   async function open(term,lines,pending=new Map()) {
     close();
+    activeTerm=term;
     if (!signedIn() || el('openMarks').hidden || !lines.some(r=>r.id)) return;
     const request=serial;
     const current=()=>request===serial && signedIn();
@@ -168,6 +229,7 @@ export function mountAccounts({el,document,window,api,signedIn,controls}) {
         row.passwordDraft=null;
         const person=people.get(row.id);
         if (!person) throw Error();
+        row.account=person;
         const number=document.createElement('input');
         number.autocomplete='off';number.spellcheck=false;number.maxLength=32;
         number.value=person.number;number.placeholder='選填';

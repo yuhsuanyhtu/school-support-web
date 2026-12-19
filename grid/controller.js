@@ -1,5 +1,5 @@
 import {cellData, keyOf, byId} from './rows.js';
-import {createCells} from './cells.js?v=0102';
+import {createCells} from './cells.js?v=0103';
 import {parsePaste} from './clipboard.js';
 import {showReview} from './review.js';
 import {bindToolbar} from './toolbar.js';

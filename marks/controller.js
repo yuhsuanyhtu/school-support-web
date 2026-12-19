@@ -1,9 +1,9 @@
-import {mountReport} from './report.js?v=0102';
-import {mountSubjects} from './subjects.js?v=0102';
+import {mountReport} from './report.js?v=0103';
+import {mountSubjects} from './subjects.js?v=0103';
 import {validMark,readableMark,scoreHint} from './rules.js';
-import {mountRelease} from '../family/release.js?v=0102';
-import {assessmentControls} from './assessments.js?v=0102';
-import {markGrid} from './grid.js?v=0102';
+import {mountRelease} from '../family/release.js?v=0103';
+import {assessmentControls} from './assessments.js?v=0103';
+import {markGrid} from './grid.js?v=0103';
 
 export function mountMarks({el,document,window,clock,api,signedIn,clear,openRoster}) {
   let serial=0, timer, base, busy=false, blocked=false, dirty=false;
