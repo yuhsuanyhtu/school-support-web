@@ -1,7 +1,7 @@
-import {mount} from './app.js?v=0100';
+import {mount} from './app.js?v=0101';
 import {config} from './config.js';
 import {createTransport} from './api/transport.js';
-import {googleSignIn} from './auth/google.js?v=0100';
+import {googleSignIn} from './auth/google.js?v=0101';
 
 const url = new URL(window.location.href);
 const direct = url.searchParams.get('marks') === '1' ? 'marks' : url.searchParams.get('roster') === '1';
