@@ -1,4 +1,4 @@
-import {validMark,scoreHint} from './rules.js?v=ecdad57';
+import {validMark,scoreHint} from './rules.js';
 
 // Do not drop empty rows. A blank must never shift scores to a different student.
 export function planPaste(text, students, subjects, start, column) {

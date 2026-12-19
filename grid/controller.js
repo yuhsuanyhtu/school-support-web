@@ -1,5 +1,5 @@
 import {cellData, keyOf, byId} from './rows.js';
-import {createCells} from './cells.js?v=0101';
+import {createCells} from './cells.js?v=0102';
 import {parsePaste} from './clipboard.js';
 import {showReview} from './review.js';
 import {bindToolbar} from './toolbar.js';
@@ -55,7 +55,6 @@ export function createGrid({accounts, el, document, window, clock, state, histor
       if(r.passwordDraft) r.passwordDraft.disabled=lock||saving;
       if(r.passwordEditor) r.passwordEditor.readOnly=((lock||saving)&&!r.passwordEditor.batch)||!r.passwordEditor.canEdit;
       if(r.resetButton) r.resetButton.disabled=lock||saving;
-      if(r.disableButton) r.disableButton.disabled=lock||saving;
       r.remove.disabled = lock || saving || (!r.id && !r.name && !r.seat);
     }
   }

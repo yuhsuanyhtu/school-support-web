@@ -1,4 +1,4 @@
-import {renderResults} from './results.js?v=0100';
+import {renderResults} from './results.js?v=0102';
 
 // One authenticated read. Switching exams never requests student identifiers.
 export function mountLookup({document,window,lookup,change,classes}) {

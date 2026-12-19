@@ -1,4 +1,4 @@
-import {cellData, keyOf} from './rows.js?v=ecdad57';
+import {cellData, keyOf} from './rows.js';
 
 export function createHistory() {
   const histories = new Map();

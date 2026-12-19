@@ -12,26 +12,28 @@ export function mountAccounts({el,document,window,api,signedIn,controls}) {
     const start=lines.indexOf(row);
     const raw=event.clipboardData?.getData('text/plain');
     if(!raw || start<0) return;
-    const values=raw.replace(/\r\n?/g,'\n').replace(/\n$/,'').split('\n');
+    const normalized=raw.replace(/\r\n?/g,'\n'), values=normalized.split('\n');
+    if(values.at(-1)==='' && values.some(Boolean)) values.pop();
     if(values.length>500 || raw.includes('\t')) return note('請只貼上 Password 一欄，每次最多 500 列。');
     const edits=[];
     for(const [offset,value] of values.entries()) {
-      if(value==='' || value==='***') continue;
+      if(value==='***') continue;
       const target=lines[start+offset];
-      if(!target?.name.trim() || !valid(value) || (target.id && !target.passwordEditor)) {
+      if(!target?.name.trim() || (value && !valid(value)) || (target.id && !target.passwordEditor)) {
         return note('第 '+(start+offset+1)+' 列尚無學生、正在載入或密碼格式不符。請輸入 8–64 個字元，不含空白。整批未變更。');
       }
-      if(target.id && !target.passwordEditor.canEdit)
+      if(!target.id && !value) continue;
+      if(target.id && !target.passwordEditor.canEdit) {
+        if(!value) continue;
         return note('第 '+(start+offset+1)+' 列密碼已由家庭修改。請先按同列「重設密碼」，整批未變更。');
-      if(target.id && !target.passwordEditor.enabled && values.length>1)
-        return note('第 '+(start+offset+1)+' 列已停用。請單獨啟用或留空該列，整批未變更。');
+      }
       if(!target.id || value!==target.passwordEditor.value) edits.push({target,value});
     }
     if(!edits.length) return note('沒有需要變更的密碼。');
     if(edits.some(e=>e.target.id) && edits.some(e=>!e.target.id))
       return note('請先儲存名冊後再一起貼上。整批未變更。');
     if(edits.length>1 && edits.some(e=>e.target.id) &&
-       !window.confirm('將依目前列順序設定 '+edits.length+' 筆密碼，空白列略過。確定更新？')) return;
+       !window.confirm('將依目前列順序套用 '+edits.length+' 筆 Password；空白會鎖定既有帳號。確定更新？')) return;
     const saved=edits.filter(e=>e.target.id);
     for(const {target,value} of edits) if(!target.id) target.passwordDraft.value=value;
     if(saved.length) return apply(saved,serial);
@@ -204,16 +206,16 @@ export function mountAccounts({el,document,window,api,signedIn,controls}) {
         row.resetButton=reset;row.actions.append(reset);
         function renderCell() {
           row.secret.replaceChildren();
-          const input=document.createElement('input'), disable=document.createElement('button');
+          const input=document.createElement('input');
           input.autocomplete='off';input.spellcheck=false;input.value=person.enabled?person.password:'';
-          input.placeholder=person.enabled?'':'已停用';
+          input.placeholder=person.enabled?'':(person.version?'帳號已鎖定':'可貼上密碼');
           input.setAttribute('aria-label',row.name+' 的密碼');
           row.passwordEditor=input;
-          row.disableButton=disable;
-          input.canEdit=person.enabled && person.password!=='***';
+          input.canEdit=!person.version || (person.enabled && person.password!=='***');
           input.readOnly=busy||!input.canEdit;
-          disable.disabled=busy;
           input.enabled=person.enabled;
+          input.configured=!!person.version;
+          input.forcedReset=false;
           input.onpaste=e=>{
             if(!current()) {e.preventDefault();return;}
             if(!input.canEdit) {e.preventDefault();e.stopPropagation?.();note('此密碼已由家庭修改，請先按同列「重設密碼」。');return;}
@@ -230,20 +232,23 @@ export function mountAccounts({el,document,window,api,signedIn,controls}) {
             const cmd={op,id:person.id,version:person.version};
             if (op!=='disableCell') {
               const value=input.value;
-              if (!value || value==='***' || value===person.password) {renderCell();note(person.password==='***'?'已取消重設，密碼維持隱藏。':'密碼未變更。');return false;}
+              if (!value || value==='***' || value===person.password) {renderCell();note(person.password==='***'?'已取消重設，密碼維持隱藏。':person.version?'密碼未變更。':'密碼仍空白，帳號維持鎖定。');return false;}
               if (!valid(value)) {renderCell();note('密碼需 8–64 個字元，不可含空白。原密碼未變更。');return false;}
-              if (op==='enableCell' && !window.confirm('設定新密碼並重新啟用家庭查詢？')) return;
+              if (op==='enableCell' && person.version && !input.batch &&
+                  !window.confirm('設定新密碼並重新啟用家庭查詢？')) return;
               cmd.password=value;
-            } else if (!window.confirm('確定停用「'+row.name+'」的家庭查詢？')) return;
-            input.disabled=disable.disabled=true;
+            }
+            input.disabled=reset.disabled=true;
             note('儲存密碼中…');
             try {
               const result=await api.accounts(term,cmd);
               if (!current()) return;
               if (!result.changed) throw Error();
               if (op==='disableCell') {
-                await open(term,lines);
-                return;
+                Object.assign(person,{enabled:false,password:'',version:result.version});
+                renderCell();
+                note('密碼已清空，帳號已鎖定。');
+                return true;
               }
               Object.assign(person,{enabled:true,password:cmd.password,version:result.version});
               renderCell();
@@ -254,16 +259,15 @@ export function mountAccounts({el,document,window,api,signedIn,controls}) {
               return false;
             }
           }
-          input.onchange=()=>save(person.enabled?'resetCell':'enableCell');
+          input.onchange=()=>save(person.enabled && input.value==='' && !input.forcedReset?
+            'disableCell':(person.enabled?'resetCell':'enableCell'));
           reset.disabled=busy;
           reset.onclick=()=>{
             if(!current()||busy) return;
-            input.canEdit=true;input.readOnly=false;input.value='';input.placeholder='輸入新密碼';input.focus();
+            input.canEdit=true;input.forcedReset=true;input.readOnly=false;input.value='';input.placeholder='輸入新密碼';input.focus();
             note('請輸入 8–64 個字元的新密碼；按 Esc 或留空可取消。');
           };
-          disable.type='button';disable.textContent='停用';disable.onclick=()=>save('disableCell');
-          disable.hidden=!person.enabled;
-          row.secret.append(input,disable);
+          row.secret.append(input);
         }
         renderCell();
       }
@@ -271,7 +275,7 @@ export function mountAccounts({el,document,window,api,signedIn,controls}) {
         const targets=new Map(lines.filter(r=>r.id).map(r=>[r.id,r]));
         if(numbers.size) await applyNumbers(Array.from(numbers,([id,value])=>({target:targets.get(id),value})),request);
         if(passwords.size) await apply(Array.from(passwords,([id,value])=>({target:targets.get(id),value})),request);
-      } else note('各欄可逐格編輯或向下貼上。*** 代表家庭已改密碼；請先按同列「重設密碼」。');
+      } else note('Password 空白代表帳號鎖定；可逐格輸入或向下貼上。*** 代表家庭已改密碼，請先按同列「重設密碼」。');
       return request;
     } catch {if(current()) {busy=false;controls();note('學號與密碼未載入，密碼未確認。請重新讀取名冊。');}}
   }

@@ -1,6 +1,6 @@
-import {readRosterFile} from './files.js?v=ecdad57';
-import {pastedRows} from './delimited.js?v=ecdad57';
-import {rosterPreview} from './validate.js?v=ecdad57';
+import {readRosterFile} from './files.js';
+import {pastedRows} from './delimited.js';
+import {rosterPreview} from './validate.js';
 
 export function createImports({el, document, state, grid, signedIn, draft, controls, notice,
   importing, classTitle, rosterAction}) {
