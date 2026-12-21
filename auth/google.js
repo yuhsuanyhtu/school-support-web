@@ -29,6 +29,9 @@ export function googleSignIn({clientId, transport, target, retry, enter}) {
       if (!/^[a-f0-9]{64}$/.test(nonce)) throw Error('BAD_CHALLENGE');
       gis.initialize({
         client_id:clientId, nonce, auto_select:auto, ux_mode:'popup',
+        // FedCM returning-user button can skip the account chooser after a deliberate click.
+        // Do not enable its auto-selection after logout, timeout or a failed automatic attempt.
+        use_fedcm_for_button:true, button_auto_select:auto,
         callback: ({credential}) => {
           if (id !== generation || !credential) return;
           ++generation;

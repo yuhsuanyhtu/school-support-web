@@ -1,7 +1,7 @@
-import {mount} from './app.js?v=0112';
+import {mount} from './app.js?v=0114';
 import {config} from './config.js';
 import {createTransport} from './api/transport.js';
-import {googleSignIn} from './auth/google.js?v=0112';
+import {googleSignIn} from './auth/google.js?v=0114';
 
 const url = new URL(window.location.href);
 const direct = url.searchParams.get('marks') === '1' ? 'marks' : true;
@@ -17,10 +17,19 @@ try {
   const baseTransport = createTransport(config.endpoint);
   const perfEnabled=url.searchParams.get('perf')==='1';
   const counts={};
+  let conditionalHits=0,perfGeneration=0;
   const transport=perfEnabled?{version:baseTransport.version,request(method,...args){
-    if(method==='signIn'||method==='resume') for(const key of Object.keys(counts)) delete counts[key];
+    if(['signIn','resume','signInCatalog','resumeCatalog'].includes(method)) {
+      for(const key of Object.keys(counts)) delete counts[key];
+      conditionalHits=0;
+      ++perfGeneration;
+    }
+    const generation=perfGeneration;
     counts[method]=(counts[method]||0)+1;
-    return baseTransport.request(method,...args);
+    return baseTransport.request(method,...args).then(result=>{
+      if(generation===perfGeneration&&method==='getRosterConditional'&&result?.notModified===true) conditionalHits++;
+      return result;
+    });
   }}:baseTransport;
   // Opt-in Dev-only numeric timings. No ticket, identity, selector values or learner data.
   if(perfEnabled && typeof PerformanceObserver==='function') {
@@ -30,7 +39,7 @@ try {
     const latest=name=>performance.getEntriesByName(name).at(-1);
     const diff=(start,end)=>start&&end&&end.startTime>=start.startTime ?
       Math.round((end.startTime-start.startTime)*10)/10:null;
-    let framePending=false,observedStart=null,observedReady=null;
+    let framePending=false,observedStart=null,observedReady=null,observedDOM=null;
     const observer=new PerformanceObserver(()=>{
       if(framePending) return;
       framePending=true;
@@ -45,17 +54,22 @@ try {
         report.hidden=!verified;
         if(!verified){report.textContent='';return;}
         // Do not count a mark from an earlier login or class as the new measurement.
-        if(observedStart!==start.startTime) {observedStart=start.startTime;observedReady={startTime:performance.now()};}
+        if(observedStart!==start.startTime) {
+          observedStart=start.startTime;observedReady={startTime:performance.now()};observedDOM=ready;
+        }
         report.textContent=JSON.stringify({replyToSelectorMs:diff(auth,observedReady),credentialToSelectorMs:diff(start,observedReady),
+          replyToSelectorDOMMs:diff(auth,observedDOM),
           serverAuthToSnapshotMs:auth?.detail?.serverSnapshotMs??null,
+          serverStagesMs:auth?.detail?.serverStagesMs??null,
+          credentialVerificationMs:auth?.detail?.credentialVerificationMs??null,
           switchAcceptedMs:sw?.startTime>=start.startTime?diff(sw,accepted):null,
           switchRosterMs:sw?.startTime>=start.startTime?diff(sw,roster):null,
-          rpcCounts:{...counts}},null,2);
+          rpcCounts:{...counts},conditionalHits},null,2);
       });
     });
     observer.observe({type:'mark'});
   }
-  const app = mount({transport, document, window, landing:direct, onLocked:() => prepare()});
+  const app = mount({transport, document, window, landing:direct, fastStartup:true, onLocked:() => prepare()});
   const prepare = googleSignIn({
     clientId:config.clientId, transport, target, retry,
     enter:credential => app.enter(direct,credential)

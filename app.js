@@ -1,14 +1,14 @@
-import {createSession} from './auth/session.js?v=0112';
-import {createClient} from './api/client.js?v=0112';
-import {mountMarks} from './marks/controller.js?v=0112';
-import {mountRoster} from './roster/controller.js?v=0112';
+import {createSession} from './auth/session.js?v=0114';
+import {createClient} from './api/client.js?v=0114';
+import {mountMarks} from './marks/controller.js?v=0114';
+import {mountRoster} from './roster/controller.js?v=0114';
 
-export function mount({transport, document, window, clock = window, direct = false, onLocked, landing=false}) {
-  const api = createClient(transport);
+export function mount({transport, document, window, clock = window, direct = false, onLocked, landing=false,fastStartup=false}) {
+  const api = createClient(transport,{fastStartup,conditional:fastStartup});
   const el = id => document.getElementById(id);
   const session = createSession({
     el, window, clock, api, landing,
-    onOpen: (direct,snapshot) => direct==='marks' && !el('openMarks').hidden ? marks.open() : roster.open('@open',snapshot),
+    onOpen: (direct,snapshot,catalog) => direct==='marks' && !el('openMarks').hidden ? marks.open() : roster.open('@open',snapshot,catalog),
     onClose: () => { marks.reset(); roster.reset(); }, onLocked
   });
   const roster = mountRoster({

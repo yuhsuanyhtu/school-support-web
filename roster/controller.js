@@ -1,5 +1,5 @@
-import {mountAccounts} from '../family/accounts.js?v=0112';
-import {createGrid} from '../grid/controller.js?v=0112';
+import {mountAccounts} from '../family/accounts.js?v=0114';
+import {createGrid} from '../grid/controller.js?v=0114';
 import {createHistory} from '../grid/history.js';
 import {createImports} from '../imports/controller.js';
 import {createEditor} from './single.js';
@@ -86,6 +86,7 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
   }
   function closeRoster() {
     accounts.close();
+    service.invalidate?.();
     ++state.rosterRequest;
     state.term = '';
     state.archived=false;
@@ -105,7 +106,7 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
     seatReminder(rows);
     editor.displayStudents(rows);
   }
-  async function rosterAction(input,snapshot) {
+  async function rosterAction(input,snapshot,catalogReady=false) {
     if ((state.busy && (!state.reading || input)) || !signedIn() || state.renaming) return;
     if (input && isNew() && !classes.nameOK()) return;
     if (!input) {
@@ -121,6 +122,11 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
     controls();
     notice(input ? '正在儲存…' : '正在讀取名冊…');
     if(!input) {try {window.performance?.mark('school-roster-read-start');} catch {}}
+    // Login already returned the latest authorized class directory; no roster/grid read
+    // may block selecting a real class. Edits stay disabled until its fresh roster arrives.
+    if(catalogReady&&!el('classPicker').hidden&&!el('classPicker').disabled) {
+      try {window.performance?.mark('school-selector-ready');pickerMarked=true;} catch {}
+    }
     try {
       const fresh=input && isNew();
       const result = fresh ? await service.revise(state.term,{mode:'edit',className:el('className').value.trim(),
@@ -148,6 +154,13 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
           emptyList();
           editor.resetEditor();
         }
+        if(!input&&result.error==='STALE'){
+          // The selected class may have been retired by another device. Hide the
+          // stale directory and let Refresh get the current authorized one.
+          classes.reset();
+          state.term='@open';
+          service.invalidate?.();
+        }
         if (result.error==='CONSENT') showConsent(result.url);
         notice(errors[result.error] || errors.STORAGE, true);
         return;
@@ -156,7 +169,7 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
       if(!input || fresh) classes.bindClasses(result);
       // The real class catalog is available independently of expensive grid construction.
       // The picker remains clickable during reads, but edits remain locked until the selected data arrives.
-      if(!input) {
+      if(!input&&!pickerMarked) {
         controls();
         if (!el('classPicker').hidden && !el('classPicker').disabled) {
           try {window.performance?.mark('school-selector-ready');pickerMarked=true;} catch {}
@@ -188,14 +201,19 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
       }
     }
   }
-  function open(id='@open',snapshot) {
+  function open(id='@open',snapshot,catalog) {
     if (!signedIn() || el('staff').hidden) return;
     el('home').hidden = true;
     el('roster').hidden = false;
     el('rosterEnv').textContent = ' · ' + el('env').textContent;
     state.term=id;
     el('rosterHeading').focus();
-    rosterAction(undefined,snapshot);
+    if(catalog!==undefined) {
+      if(catalog?.error){rosterAction(undefined,catalog);return;}
+      try {classes.bindClasses(catalog);}
+      catch {clear('無法核對登入後的班級清單，請重新登入。',true);return;}
+      rosterAction(undefined,undefined,true);
+    } else rosterAction(undefined,snapshot);
   };
   el('openRoster').onclick = () => open();
   el('fromRoster').onclick = () => {

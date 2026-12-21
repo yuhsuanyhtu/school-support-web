@@ -105,7 +105,8 @@ export function createSession({el, window, clock, api, onClose, onOpen, onLocked
       const data = result.workspace || await api.workspace(ticket);
       if (id !== generation) return;
       if (!data.teacher || !['DEV','QA','SCHOOL'].includes(data.environment) || !(data.remainingMs > 0)) throw Error();
-      mark('school-auth-confirmed',{serverSnapshotMs:result.authToSnapshotMs ?? null});
+      mark('school-auth-confirmed',{serverSnapshotMs:result.authToSnapshotMs ?? null,
+        serverStagesMs:result.startupStagesMs ?? null,credentialVerificationMs:result.credentialVerificationMs ?? null});
       clock.clearTimeout(timer);
       owner=JSON.stringify([data.teacher,data.environment]);
       if(draft?.owner===owner) {
@@ -124,7 +125,7 @@ export function createSession({el, window, clock, api, onClose, onOpen, onLocked
       el('heading').focus();
       notify('');
       el('openMarks').hidden = el('fromRoster').hidden = data.environment !== 'DEV' && data.grades!==true;
-      if (direct===true || direct==='marks') onOpen(direct,result.roster);
+      if (direct===true || direct==='marks') onOpen(direct,result.roster,result.catalog);
       return true;
     } catch {
       if (id === generation) clear(restoreTicket ? '' : '無法進入教師端。請確認 Google 帳號已獲授權，或稍後重試。', true);
