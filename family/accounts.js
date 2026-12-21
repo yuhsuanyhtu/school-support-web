@@ -75,7 +75,7 @@ export function mountAccounts({el,document,window,api,signedIn,controls}) {
     if(!raw || start<0) return;
     let values=raw.replace(/\r\n?/g,'\n').split('\n').map(line=>line.split('\t'));
     if(values.length>1 && values.at(-1).every(value=>value==='')) values.pop();
-    if(values[0]?.length===2 && /^學號|student (id|number)/i.test(values[0][0].trim()) &&
+    if(values[0]?.length===2 && /^(學號|student (id|number))/i.test(values[0][0].trim()) &&
        /^password$/i.test(values[0][1].trim())) values.shift();
     if(!values.length || values.length>500 || values.some(cells=>cells.length!==2))
       return note('請從學號欄貼上「學號＋Password」兩欄，每次最多 500 列。整批未變更。');
@@ -246,6 +246,8 @@ export function mountAccounts({el,document,window,api,signedIn,controls}) {
           number.value=person.number;
           if (value===person.number) return true;
           if (value && !validNumber(value)) {note('學號限 1–32 個英文字母、數字或連字號。');return false;}
+          const ownLock=!busy;
+          if(ownLock){busy=true;controls();}
           number.disabled=true;note('儲存學號中…');
           try {
             const result=await api.accounts(term,{op:'number',id:person.id,previous:person.number,number:value});
@@ -258,7 +260,7 @@ export function mountAccounts({el,document,window,api,signedIn,controls}) {
           } catch {
             if (current()) note('無法確認學號是否更新，請重新讀取名冊。');
             return false;
-          } finally {number.disabled=false;}
+          } finally {if(current()){number.disabled=false;if(ownLock){busy=false;controls();}}}
         };
         row.numberEditor=number;
         row.numberCell.replaceChildren(number);
@@ -300,6 +302,8 @@ export function mountAccounts({el,document,window,api,signedIn,controls}) {
                   !window.confirm('設定新密碼並重新啟用家庭查詢？')) return;
               cmd.password=value;
             }
+            const ownLock=!busy;
+            if(ownLock){busy=true;controls();}
             input.disabled=reset.disabled=true;
             note('儲存密碼中…');
             try {
@@ -319,7 +323,7 @@ export function mountAccounts({el,document,window,api,signedIn,controls}) {
             } catch {
               if (current()) {renderCell();note('無法確認密碼是否更新。請重新讀取名冊後核對。');}
               return false;
-            }
+            } finally {if(current() && ownLock){busy=false;controls();}}
           }
           input.onchange=()=>save(person.enabled && input.value==='' && !input.forcedReset?
             'disableCell':(person.enabled?'resetCell':'enableCell'));

@@ -1,8 +1,10 @@
-export function createSession({el, window, clock, api, onClose, onOpen, onLocked}) {
+export function createSession({el, window, clock, api, onClose, onOpen, onLocked, landing = false}) {
   let generation = 0;
   let current = null;
   let timer;
   let warning,expires=0,lastRenew=0,renewing=false,owner='',draft=null;
+  let suspendedTicket=null;
+  function mark(name,detail) {try {window.performance?.mark(name,{detail});} catch {}}
   function preference(manual) {
     try {
       window.document.cookie='schoolManual=1; Path=/school-support-web/; SameSite=Strict; Secure; Max-Age='+(manual?31536000:0);
@@ -61,12 +63,13 @@ export function createSession({el, window, clock, api, onClose, onOpen, onLocked
   function revoke(ticket) {
     return api.signOut(ticket).then(ok => { if (ok !== true) throw Error(); });
   }
-  function clear(text = '', error = false, preserve=false) {
-    owner='';renewing=false;
+  function clear(text = '', error = false, preserve=false, keepTicket=false) {
+    owner='';renewing=false;mark('school-auth-cleared');
     clock.clearTimeout(warning);el('idleNotice').hidden=true;
     el('draft').value='';el('recovery').hidden=true;
     if(!preserve && (current || !text)) discard();
-    const ticket = current;
+    const ticket = current || suspendedTicket;
+    if(!keepTicket) suspendedTicket=null;
     const id = ++generation;
     current = null;
     onClose();
@@ -80,32 +83,38 @@ export function createSession({el, window, clock, api, onClose, onOpen, onLocked
     el('kicker').textContent = 'TEACHER SIGN-IN';
     notify(text, error);
     if (text) onLocked?.();
-    if (ticket) revoke(ticket).catch(() => {
+    if (ticket && !keepTicket) revoke(ticket).catch(() => {
       if (id === generation) notify('畫面已鎖定，伺服器未確認登出。請關閉分頁並登出 Google 帳號。', true);
     });
   }
-  async function enter(direct=false, credential) {
+  async function enter(direct=false, credential, restoreTicket=null) {
     if (el('login').hidden || current) return;
     const id = ++generation;
+    const started=Date.now();
+    mark('school-auth-start');
     el('login').hidden = true;
     el('cancel').hidden = false;
     el('cancel').focus();
     notify('正在確認 Google 帳號與教師權限…');
     timer = clock.setTimeout(() => clear('連線逾時，請重試。', true), 30000);
     try {
-      const { ticket } = await api.signIn(credential);
+      const result = restoreTicket ? await api.resume(restoreTicket) : await api.signIn(credential);
+      const ticket=restoreTicket || result.ticket;
       if (id !== generation) { if (ticket) revoke(ticket).catch(() => {}); return; }
       current = ticket;
-      const data = await api.workspace(ticket);
+      const data = result.workspace || await api.workspace(ticket);
       if (id !== generation) return;
       if (!data.teacher || !['DEV','QA','SCHOOL'].includes(data.environment) || !(data.remainingMs > 0)) throw Error();
+      mark('school-auth-confirmed',{serverSnapshotMs:result.authToSnapshotMs ?? null});
       clock.clearTimeout(timer);
       owner=JSON.stringify([data.teacher,data.environment]);
       if(draft?.owner===owner) {
         el('draft').value=draft.text;el('recovery').hidden=false;
       } else discard();
       preference(false);
-      lastRenew=Date.now();schedule(data.remainingMs);
+      const remaining=data.remainingMs-(result.workspace ? Date.now()-started : 0);
+      if (!(remaining>0)) throw Error();
+      lastRenew=Date.now();schedule(remaining);
       el('env').textContent = data.environment === 'DEV' ? 'Dev · 開發環境' : data.environment==='QA' ? 'QA · 測試環境' : 'School · 校方試用環境';
       el('teacher').textContent = data.teacher;
       el('entry').hidden = true;
@@ -115,16 +124,32 @@ export function createSession({el, window, clock, api, onClose, onOpen, onLocked
       el('heading').focus();
       notify('');
       el('openMarks').hidden = el('fromRoster').hidden = data.environment !== 'DEV' && data.grades!==true;
-      if (direct===true || direct==='marks') onOpen(direct);
+      if (direct===true || direct==='marks') onOpen(direct,result.roster);
+      return true;
     } catch {
-      if (id === generation) clear('無法進入教師端。請確認 Google 帳號已獲授權，或稍後重試。', true);
+      if (id === generation) clear(restoreTicket ? '' : '無法進入教師端。請確認 Google 帳號已獲授權，或稍後重試。', true);
+      return false;
     }
   }
   el('login').onclick = () => enter();
   el('cancel').onclick = () => { clear('已取消登入。'); el('login').focus(); };
   el('logout').onclick = () => { preference(true);clear('已離開教師端。Google 帳號仍保持登入。'); el('login').focus(); };
-  window.addEventListener('pagehide', () => clear());
-  window.addEventListener('pageshow', event => { if (event.persisted) clear(); });
+  async function restore() {
+    const ticket=suspendedTicket;
+    suspendedTicket=null;
+    if(!ticket) return false;
+    return (await enter(landing,undefined,ticket))===true;
+  }
+  window.addEventListener('pagehide', event => {
+    const keep=!!event?.persisted && !!current && !!owner && Date.now()<expires;
+    if(keep) suspendedTicket=current;
+    clear('',false,false,keep);
+  });
+  window.addEventListener('pageshow', async event => {
+    if (!event.persisted) return;
+    if(suspendedTicket) {if(!await restore()) onLocked?.();}
+    else {clear();onLocked?.();}
+  });
 
-  return {clear, enter, ticket: () => current};
+  return {clear, enter, restore, ticket: () => current};
 }

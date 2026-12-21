@@ -1,36 +1,41 @@
-export function createClasses({state, el, document, grid, service, isNew, importing, draft,
+export function createClasses({state, el, document, window, grid, service, isNew, importing, draft,
   notice, controls, rosterAction, clear, emptyList, display}) {
   let classes = [];
   const selectedClass=()=>classes.find(item=>item.id===state.term);
+  const isArchived=()=>!!selectedClass()?.archived;
   const classTitle=()=>selectedClass()?.name || el('className').value.trim() || '新班級';
   function bindClasses(result){
     if(!Array.isArray(result.classes)) throw Error('Missing classes');
     classes=result.classes;
     state.term=result.term;
     if(!isNew() && !selectedClass()) throw Error('Missing class');
+    state.archived=isArchived();
     state.renaming=false;
     el('className').value='';
     const select=el('classPicker');
     select.replaceChildren();
     for(const c of [{id:'@new',name:'＋ 新班級'},...classes]) {
       const option=document.createElement('option');
-      option.value=c.id;option.textContent=c.name;
+      option.value=c.id;option.textContent=c.archived?'封存 · '+c.name:c.name;
       select.append(option);
     }
     select.value=state.term;
   }
   function classControls(){
-    const create=isNew(), locked=grid.blockedGrid() || draft() || importing() || state.renaming;
-    el('classPicker').disabled=locked;
+    const create=isNew(), archived=isArchived();
+    const locked=grid.blockedGrid() || draft() || importing() || state.renaming;
+    el('classPicker').disabled=grid.blockedPicker() || draft() || importing() || state.renaming;
     el('classPicker').hidden=!classes.length || state.renaming;
     el('className').hidden=!(create || state.renaming);
     el('className').disabled=state.busy || grid.locked || !state.loaded;
     el('createClass').hidden=!create || importing() || el('sheet').hidden;
     el('createClass').disabled=!grid.dirty || !state.loaded || state.busy || grid.locked || grid.invalid;
-    el('renameClass').disabled=locked || create || !state.loaded;
+    el('renameClass').disabled=locked || create || archived || !state.loaded;
+    el('retireClass').hidden=create || archived || !state.loaded;
+    el('retireClass').disabled=locked || state.busy;
     el('saveName').hidden=el('cancelName').hidden=!state.renaming;
     el('saveName').disabled=el('cancelName').disabled=state.busy;
-    if(create) {
+    if(create || archived) {
       el('history').disabled=el('replace').disabled=el('importMode').disabled=true;
       el('saveGrid').hidden=true;
     }
@@ -52,10 +57,13 @@ export function createClasses({state, el, document, grid, service, isNew, import
     return true;
   }
   el('classPicker').onchange=()=>{
-    if(el('classPicker').disabled) return;
+    if(el('classPicker').disabled || state.term===el('classPicker').value) return;
+    try {window.performance?.mark('school-switch-start');} catch {}
     state.term=el('classPicker').value;
+    state.archived=isArchived();
     el('className').value='';
     rosterAction();
+    if(!el('classPicker').disabled) {try {window.performance?.mark('school-switch-accepted');} catch {}}
   };
   el('renameClass').onclick=()=>{
     if(el('renameClass').disabled) return;
@@ -86,6 +94,32 @@ export function createClasses({state, el, document, grid, service, isNew, import
       if(serial===state.rosterRequest) clear('無法確認變更，請重新登入。',true);
     } finally { if(serial===state.rosterRequest){state.busy=false;controls();} }
   };
+  el('retireClass').onclick=async()=>{
+    if(el('retireClass').disabled || isNew() || isArchived()) return;
+    const term=state.term,serial=++state.rosterRequest;
+    state.busy=true;controls();notice('正在檢查班級是否已有成績…');
+    try {
+      const preview=await service.retire(term,{op:'inspect'});
+      if(serial!==state.rosterRequest) return;
+      if(preview.error) {notice('班級資料已變更，請重新讀取後再試。',true);return;}
+      const action=preview.action==='archive'?'封存':'刪除';
+      const detail=preview.action==='archive'?'已有成績或開放紀錄，將保留為唯讀封存。':'沒有成績，將刪除舊名冊。';
+      if(!window.confirm(action+'「'+preview.className+'」並立即建立同名空白班級？\n'+detail)) return;
+      notice('正在'+action+'並建立乾淨班級…');
+      const result=await service.retire(term,{op:'commit',revision:preview.revision,recreate:true});
+      if(serial!==state.rosterRequest) return;
+      if(result.error || !result.term || !Array.isArray(result.students) || result.students.length) {
+        notice(result.error==='STALE'?'資料已變更，未執行。請重新讀取。':'無法確認結果，請重新讀取核對。',true);
+        return;
+      }
+      bindClasses(result);
+      state.loaded=true;
+      display([],result.action==='archive'?'封存舊班並重建':'刪除舊班並重建');
+      notice(result.action==='archive'?'舊班已封存；同名乾淨班級已建立。':'舊名冊已刪除；同名乾淨班級已建立。');
+    } catch {
+      if(serial===state.rosterRequest) clear('無法確認班級處理結果，請重新登入並核對。',true);
+    } finally {if(serial===state.rosterRequest){state.busy=false;controls();}}
+  };
   el('createClass').onclick=()=>{
     if(!el('createClass').disabled && nameOK()) grid.saveDraft();
   };
@@ -104,10 +138,10 @@ export function createClasses({state, el, document, grid, service, isNew, import
   };
 
   return {
-    bindClasses, nameOK, nameError, classTitle, classControls,
+    bindClasses, nameOK, nameError, classTitle, classControls, isArchived,
     reset() {
       classes = [];
-      state.renaming = false;
+      state.archived = state.renaming = false;
       el('classPicker').replaceChildren();
       el('className').value = '';
     }

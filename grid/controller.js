@@ -1,5 +1,5 @@
 import {cellData, keyOf, byId} from './rows.js';
-import {createCells} from './cells.js?v=0103';
+import {createCells} from './cells.js?v=0112';
 import {parsePaste} from './clipboard.js';
 import {showReview} from './review.js';
 import {bindToolbar} from './toolbar.js';
@@ -17,7 +17,7 @@ export function createGrid({accounts, el, document, window, clock, state, histor
     document, el, linesOf: () => lines, isComposing: () => composing, inspectGrid, pasteCells,
     beginComposition() { composing = true; clock.clearTimeout(autosave); },
     endComposition() { composing = false; },
-    canRemove: () => !accounts.busy && !saving && !state.busy && !uncertain && !reviewChange,
+    canRemove: () => !state.archived && !accounts.busy && !saving && !state.busy && !uncertain && !reviewChange,
     removeLine(r) {
       if (!r.id) {
         const remaining=lines.filter(x=>x!==r);
@@ -33,12 +33,13 @@ export function createGrid({accounts, el, document, window, clock, state, histor
 
     }
   });
-  const blockedGrid = () => accounts.busy || state.busy || saving || gridDirty || uncertain || !!reviewChange || !el('versions').hidden;
+  const blockedGrid = () => state.archived || accounts.busy || state.busy || saving || gridDirty || uncertain || !!reviewChange || !el('versions').hidden;
+  const blockedPicker=()=>accounts.busy || (state.busy && !state.reading) || saving || gridDirty || uncertain || !!reviewChange || !el('versions').hidden;
   bindToolbar({el, document, state, history, draft, blockedGrid, reviewGrid, clearReview, controls});
   function gridControls() {
-    const pending=blockedGrid(), enabled=state.loaded && !importing();
+    const pending=blockedGrid(), enabled=state.loaded && !state.archived && !importing();
     for(const name of ['replace','toggleForm','history']) el(name).disabled = !enabled || pending || draft();
-    el('addRow').disabled=(!state.loaded && el('consentBox').hidden) || state.busy || uncertain || !!reviewChange || !el('versions').hidden;
+    el('addRow').disabled=state.archived || (!state.loaded && el('consentBox').hidden) || state.busy || uncertain || !!reviewChange || !el('versions').hidden;
     el('saveGrid').hidden=!gridDirty || !state.loaded || uncertain || !!reviewChange;
     el('saveGrid').disabled=saving || state.busy || composing || lines.some(r=>r.problem);
     el('saveGrid').textContent=multiEdit?'核對貼上內容':'立即儲存';
@@ -47,7 +48,7 @@ export function createGrid({accounts, el, document, window, clock, state, histor
     el('undoGrid').textContent=uncertain?'捨棄草稿並重讀':'取消變更';
     el('confirmChange').disabled=el('cancelChange').disabled=saving || state.busy;
     el('importMode').disabled=state.busy || !state.loaded;
-    const lock=accounts.busy || (isNew() && saving) || !!reviewChange || !el('versions').hidden || uncertain || state.busy;
+    const lock=state.archived || accounts.busy || (isNew() && saving) || !!reviewChange || !el('versions').hidden || uncertain || state.busy;
     for (const r of lines) {
       r.fields.forEach(field=>field.disabled=lock);
       if(r.numberDraft) r.numberDraft.disabled=lock||saving;
@@ -78,9 +79,11 @@ export function createGrid({accounts, el, document, window, clock, state, histor
     lines=[];
     el('gridRows').replaceChildren();
     for(const row of rows) appendLine(row);
-    if (!lines.length || lines.at(-1).id || lines.at(-1).seat || lines.at(-1).name) appendLine();
-    while(lines.length<50) appendLine();
-    loadPasswords(credentials);
+    if (!state.archived) {
+      if (!lines.length || lines.at(-1).id || lines.at(-1).seat || lines.at(-1).name) appendLine();
+      while(lines.length<50) appendLine();
+      loadPasswords(credentials);
+    } else accounts.close();
   }
   function loadPasswords(credentials) { return accounts.open(state.term,lines,credentials); }
   function setGrid(rows,action,credentials) {
@@ -99,6 +102,7 @@ export function createGrid({accounts, el, document, window, clock, state, histor
     seatReminder(rows);
     el('total').textContent=rows.length+' 人'+(!state.loaded?' · 預覽':'');
     if (problems.length) notice('第 '+problems.slice(0,5).join('、')+' 列需要修正，尚未儲存。',true);
+    else if(state.archived) notice('封存班級為唯讀；名冊與成績保留供老師查閱。');
     else if(!state.loaded) notice('本機預覽，尚未儲存。請先完成 Google 授權，取消預覽後重新讀取。',true);
     else if(uncertain) notice('請重新讀取並核對名冊。',true);
     else if(saving) notice('正在儲存，接著會檢查最新輸入…');
@@ -112,7 +116,7 @@ export function createGrid({accounts, el, document, window, clock, state, histor
     controls();
   }
   function pasteCells(event,start,col) {
-    if (uncertain || reviewChange || state.busy || accounts.busy) {event.preventDefault();return;}
+    if (state.archived || uncertain || reviewChange || state.busy || accounts.busy) {event.preventDefault();return;}
     const text=event.clipboardData?.getData('text/plain');
     if (text && !text.includes('\t') && text.split(/\r?\n/).some(v=>/^(?=.*[0-9])(?=.*[^0-9])[!-~]{8,64}$/.test(v))) {
       event.preventDefault();
@@ -140,7 +144,7 @@ export function createGrid({accounts, el, document, window, clock, state, histor
     } catch(e) {notice(e.message,true);}
   }
   function saveDraft() {
-    if(!state.loaded || !gridDirty || state.busy || saving || uncertain || composing || reviewChange ||
+    if(state.archived || !state.loaded || !gridDirty || state.busy || saving || uncertain || composing || reviewChange ||
        lines.some(r=>r.problem) || importing()) return;
     if(accounts.busy) {
       autosave=clock.setTimeout(saveDraft,1200);
@@ -153,7 +157,7 @@ export function createGrid({accounts, el, document, window, clock, state, histor
   }
 
   function reviewGrid(mode,rows,action,button) {
-    if(!state.loaded || state.busy || saving || uncertain) return;
+    if(state.archived || !state.loaded || state.busy || saving || uncertain) return;
     clock.clearTimeout(autosave);
     clearReview();
     reviewChange={mode,rows,action};
@@ -162,7 +166,7 @@ export function createGrid({accounts, el, document, window, clock, state, histor
     el('changeHeading').focus();
   }
   async function sendGrid(mode,rows,action,editable=false) {
-    if (!signedIn() || !state.loaded || state.busy || saving || uncertain) return;
+    if (state.archived || !signedIn() || !state.loaded || state.busy || saving || uncertain) return;
     clock.clearTimeout(autosave);
     const serial=++gridSerial;
     const sent=activeLines();
@@ -268,7 +272,7 @@ export function createGrid({accounts, el, document, window, clock, state, histor
     reviewGrid('replace',rows,'覆蓋此班名冊','確認覆蓋');
   }
   window.addEventListener('paste',e=>{
-    if(state.renaming || e.defaultPrevented || el('roster').hidden || !state.loaded || state.busy || uncertain || importing() ||
+    if(state.archived || state.renaming || e.defaultPrevented || el('roster').hidden || !state.loaded || state.busy || uncertain || importing() ||
        reviewChange || !el('versions').hidden || el('sheet').hidden ||
        ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)) return;
     e.preventDefault();
@@ -276,7 +280,7 @@ export function createGrid({accounts, el, document, window, clock, state, histor
   });
 
   return {
-    loadPasswords, blockedGrid, gridControls, cellFocus, clearGrid, setGrid, saveDraft, renderLines, replaceFromPreview,
+    loadPasswords, blockedGrid, blockedPicker, gridControls, cellFocus, clearGrid, setGrid, saveDraft, renderLines, replaceFromPreview,
     get dirty() { return gridDirty; },
     get empty() { return !original.length; },
     get locked() { return saving || uncertain; },

@@ -1,14 +1,14 @@
-import {createSession} from './auth/session.js?v=0103';
-import {createClient} from './api/client.js?v=0103';
-import {mountMarks} from './marks/controller.js?v=0103';
-import {mountRoster} from './roster/controller.js?v=0103';
+import {createSession} from './auth/session.js?v=0112';
+import {createClient} from './api/client.js?v=0112';
+import {mountMarks} from './marks/controller.js?v=0112';
+import {mountRoster} from './roster/controller.js?v=0112';
 
-export function mount({transport, document, window, clock = window, direct = false, onLocked}) {
+export function mount({transport, document, window, clock = window, direct = false, onLocked, landing=false}) {
   const api = createClient(transport);
   const el = id => document.getElementById(id);
   const session = createSession({
-    el, window, clock, api,
-    onOpen: direct => direct==='marks' && !el('openMarks').hidden ? marks.open() : roster.open(),
+    el, window, clock, api, landing,
+    onOpen: (direct,snapshot) => direct==='marks' && !el('openMarks').hidden ? marks.open() : roster.open('@open',snapshot),
     onClose: () => { marks.reset(); roster.reset(); }, onLocked
   });
   const roster = mountRoster({
@@ -22,5 +22,5 @@ export function mount({transport, document, window, clock = window, direct = fal
     clear:session.clear,openRoster:id=>roster.open(id)
   });
   if (direct) session.enter(direct);
-  return {enter:session.enter};
+  return {enter:session.enter,restore:session.restore};
 }

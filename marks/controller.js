@@ -1,9 +1,9 @@
-import {mountReport} from './report.js?v=0103';
-import {mountSubjects} from './subjects.js?v=0103';
+import {mountReport} from './report.js?v=0112';
+import {mountSubjects} from './subjects.js?v=0112';
 import {validMark,readableMark,scoreHint} from './rules.js';
-import {mountRelease} from '../family/release.js?v=0103';
-import {assessmentControls} from './assessments.js?v=0103';
-import {markGrid} from './grid.js?v=0103';
+import {mountRelease} from '../family/release.js?v=0112';
+import {assessmentControls} from './assessments.js?v=0112';
+import {markGrid} from './grid.js?v=0112';
 
 export function mountMarks({el,document,window,clock,api,signedIn,clear,openRoster}) {
   let serial=0, timer, base, busy=false, blocked=false, dirty=false;
@@ -82,7 +82,8 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
     const text={
       BUSY:'資料正在更新，請重新讀取後再試。',
       STALE:'名冊或分數已在其他視窗更新。未覆蓋，請重新讀取。',
-      INVALID:'未儲存，請核對資料後重新讀取。'
+      INVALID:'未儲存，請核對資料後重新讀取。',
+      ARCHIVED:'封存班級為唯讀，不能修改分數。'
     }[code] || '無法確認儲存結果，請重新讀取核對。';
     notice(text,true);
     controls();
@@ -101,15 +102,19 @@ export function mountMarks({el,document,window,clock,api,signedIn,clear,openRost
     el('examClass').replaceChildren();
     for (const item of data.classes) {
       const option=document.createElement('option');
-      option.value=item.id; option.textContent=item.name;
+      option.value=item.id; option.textContent=item.archived?'封存 · '+item.name:item.name;
       el('examClass').append(option);
     }
     el('examClass').value=data.classId;
     catalog.setOptions(data.assessments,data.sitting,data.availableSubjects);
+    blocked=!!data.archived;
     grid.render(data);
+    grid.lock(blocked);
     el('examEmpty').hidden=!!data.students.length;
     el('examScroll').hidden=!data.students.length;
-    busy=false; controls(); changed();
+    busy=false; controls();
+    if(blocked) notice('封存班級為唯讀；可查閱名冊與成績。');
+    else changed();
   }
   async function create(details) {
     if (!creating || !base || busy || blocked || dirty || !signedIn()) return;

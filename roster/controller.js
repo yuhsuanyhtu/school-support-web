@@ -1,5 +1,5 @@
-import {mountAccounts} from '../family/accounts.js?v=0103';
-import {createGrid} from '../grid/controller.js?v=0103';
+import {mountAccounts} from '../family/accounts.js?v=0112';
+import {createGrid} from '../grid/controller.js?v=0112';
 import {createHistory} from '../grid/history.js';
 import {createImports} from '../imports/controller.js';
 import {createEditor} from './single.js';
@@ -7,7 +7,7 @@ import {createClasses} from './classes.js';
 
 export function mountRoster({el, document, window, clock, service, signedIn, clear, openMarks}) {
   const state = {
-    term: '', busy: false, loaded: false, editing: null, renaming: false,
+    term: '', busy: false, reading:false, loaded: false, editing: null, renaming: false, archived: false,
     currentSeats: new Set(), rosterRequest: 0
   };
   const accounts=mountAccounts({el,document,window,clock,api:service,signedIn,controls});
@@ -34,7 +34,7 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
     showConsent
   });
   const classes = createClasses({
-    state, el, document, grid, service, isNew, importing, draft, notice, controls,
+    state, el, document, window, grid, service, isNew, importing, draft, notice, controls,
     rosterAction, clear, emptyList, display
   });
   const editor = createEditor({
@@ -88,8 +88,9 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
     accounts.close();
     ++state.rosterRequest;
     state.term = '';
+    state.archived=false;
     classes.reset();
-    state.busy = false;
+    state.busy = state.reading = false;
     emptyList();
     editor.resetEditor();
     notice('');
@@ -104,8 +105,8 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
     seatReminder(rows);
     editor.displayStudents(rows);
   }
-  async function rosterAction(input) {
-    if (state.busy || !signedIn() || state.renaming) return;
+  async function rosterAction(input,snapshot) {
+    if ((state.busy && (!state.reading || input)) || !signedIn() || state.renaming) return;
     if (input && isNew() && !classes.nameOK()) return;
     if (!input) {
       emptyList();
@@ -114,15 +115,18 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
     const batch = Array.isArray(input);
     if (batch) imports.fileMessage('正在儲存並核對匯入結果…');
     const serial = ++state.rosterRequest;
+    let pickerMarked=false;
     state.busy = true;
+    state.reading=!input;
     controls();
     notice(input ? '正在儲存…' : '正在讀取名冊…');
+    if(!input) {try {window.performance?.mark('school-roster-read-start');} catch {}}
     try {
       const fresh=input && isNew();
       const result = fresh ? await service.revise(state.term,{mode:'edit',className:el('className').value.trim(),
                               base:[],remove:[],rows:batch?input:[input]})
                    : input ? await (batch ? service.append(state.term,input) : service.save(state.term,input))
-                           : await service.load(state.term);
+                           : snapshot !== undefined ? snapshot : await service.load(state.term);
       if (serial !== state.rosterRequest) return;
       if (result.error) {
         if(classes.nameError(result.error)) { if(batch) imports.fileMessage('請修改班級名稱後再確認。',true);return; }
@@ -132,6 +136,7 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
           INVALID: '請輸入正整數座號和有效姓名。',
           BUSY: '名冊正忙，請稍後再試。',
           STALE: '資料已變更。請重新讀取後再編輯。',
+          ARCHIVED: '封存班級為唯讀，不能修改名冊。',
           STORAGE: '無法確認名冊內容。請重新讀取並核對結果後再操作。'
         };
         if (batch && result.error === 'DUPLICATE') {
@@ -149,32 +154,48 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
       }
       if ((state.term!=='@open' && !fresh && result.term!==state.term) || !Array.isArray(result.students)) throw Error();
       if(!input || fresh) classes.bindClasses(result);
+      // The real class catalog is available independently of expensive grid construction.
+      // The picker remains clickable during reads, but edits remain locked until the selected data arrives.
+      if(!input) {
+        controls();
+        if (!el('classPicker').hidden && !el('classPicker').disabled) {
+          try {window.performance?.mark('school-selector-ready');pickerMarked=true;} catch {}
+          if(typeof window.requestAnimationFrame==='function') {
+            await new Promise(resolve=>window.requestAnimationFrame(()=>clock.setTimeout(resolve,0)));
+            if(serial!==state.rosterRequest || !signedIn()) return;
+          }
+        }
+      }
       if(fresh) history.forget('@new');
       imports.dismissImport();
       clearConsent();
       state.loaded = true;
       display(result.students,batch?'批次匯入':input?'單筆儲存':'重新讀取');
       editor.resetEditor();
-      notice(batch ? '已匯入 ' + input.length + ' 人。' : input ? '已儲存。' : isNew()?'貼上名冊後，輸入班名並儲存。':'已開啟自動儲存');
+      if(!input) {try {window.performance?.mark('school-roster-rendered');} catch {}}
+      notice(batch ? '已匯入 ' + input.length + ' 人。' : input ? '已儲存。' : isNew()?'貼上名冊後，輸入班名並儲存。':state.archived?'封存班級為唯讀；名冊與成績保留供查閱。':'已開啟自動儲存');
     } catch {
       if (serial === state.rosterRequest) clear('連線中斷或登入已失效。請重新登入並核對名冊。', true);
     } finally {
       if (serial === state.rosterRequest) {
-        state.busy = false;
+        state.busy = state.reading = false;
         controls();
+        if(!pickerMarked && !input && state.loaded && !el('classPicker').hidden && !el('classPicker').disabled) {
+          try {window.performance?.mark('school-selector-ready');} catch {}
+        }
         if (input && state.loaded && !importing() && !el('formView').hidden) el('studentName').focus();
         if (!input && state.loaded && grid.empty && el('formView').hidden) grid.cellFocus(0,1);
       }
     }
   }
-  function open(id='@open') {
+  function open(id='@open',snapshot) {
     if (!signedIn() || el('staff').hidden) return;
     el('home').hidden = true;
     el('roster').hidden = false;
     el('rosterEnv').textContent = ' · ' + el('env').textContent;
     state.term=id;
     el('rosterHeading').focus();
-    rosterAction();
+    rosterAction(undefined,snapshot);
   };
   el('openRoster').onclick = () => open();
   el('fromRoster').onclick = () => {
