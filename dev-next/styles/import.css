@@ -1,0 +1,28 @@
+#roster .toolbar{gap:10px}
+#roster a{color:#075e50;font-weight:650;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#consentBox,#importer{margin:20px 32px;padding:20px;border-radius:14px;background:#fff5db;border:1px solid #e9cf94}
+#consentBox p,#importer p{font-size:15px;margin:6px 0 10px}
+#importer{background:#fff;border:1px solid #c5dacf}
+#roster .inputBox{background:#f3f8f5;border:1px dashed #89b3a6;padding:16px;border-radius:12px}
+#roster #upload{display:block;margin:8px 0;width:100%;font-size:15px;max-width:100%;padding:6px}
+#upload::file-selector-button{font:inherit;color:#114e48;background:#def0e8;border:none;border-radius:6px;padding:5px 10px;cursor:pointer;margin-right:10px}
+#pasteText{display:block;width:100%;resize:vertical;min-height:88px;background:white;border:1px solid #89a79b;border-radius:8px;padding:10px;font:inherit;margin-top:8px}
+#roster #switchInput{min-height:35px;padding:4px 10px;margin-top:10px;font-size:15px}
+#fileHelp{color:#4e6563;font-size:14px}
+#importer #fileStatus{margin:14px 0;font-weight:600;color:#155143;overflow-wrap:anywhere}
+#importer #fileStatus[data-error=true],#importer tr.fail td:last-child{color:#982f15}
+#review{max-height:38vh;overflow:auto}
+#review table{width:100%;border-collapse:collapse;text-align:left;table-layout:fixed;font-size:15px}
+#review td,#review th{padding:8px;border-bottom:1px solid #d3e1dd;overflow-wrap:anywhere}
+#review th{position:sticky;top:0;background:#e8f2ec}
+#review th:first-child{width:14%}
+#review th:nth-child(2){width:18%}
+#review th:last-child{width:37%}
+#review tr.fail{background:#fff1e8}
+#roster #applyBatch:disabled{opacity:1;background:#657d76}
+@media(max-width:700px){
+#consentBox,#importer{margin:12px;padding:12px}
+#roster #bulk{width:100%}
+#review td,#review th{font-size:14px;padding:6px 3px}
+#roster .inputBox{padding:8px}
+}

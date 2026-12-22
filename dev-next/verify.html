@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dev isolation verification</title></head>
+<body>
+<h1>新 Dev 隔離測試 / New Dev isolation verification</h1>
+<p>僅使用刻意無效的票證驗證伺服器拒絕未授權的讀取，不會寫入資料。 / Test denied reads using intentionally invalid credentials; no data writes.</p>
+<button id="start" type="button">執行拒絕測試 / Verify denial</button>
+<pre id="status" aria-live="polite"></pre>
+<p><a href="./">新 Dev 登入 / Sign in to new Dev</a></p>
+<script type="module">
+import {config} from './config.js';
+const button=document.querySelector('#start'),status=document.querySelector('#status');
+button.addEventListener('click',async()=>{
+ button.disabled=true;status.textContent='Running…';
+ const checks=[['workspace',['deliberately-invalid-ticket']],['resumeCatalog',['deliberately-invalid-ticket']],['getRoster',['deliberately-invalid-ticket','synthetic-fixture','']],['signInCatalog',['deliberately-invalid-credential']]];
+ const results=[];
+ for (const [method,args] of checks){
+  try {
+   const response=await fetch(config.endpoint,{method:'POST',mode:'cors',redirect:'follow',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({version:1,method,args}),signal:AbortSignal.timeout(30000)});
+   const payload=await response.json();
+   const passed=response.ok&&payload.version===1&&payload.ok===false&&payload.error==='DENIED'&&Object.keys(payload).sort().join()==='error,ok,version';
+   results.push(method+': '+(passed?'PASS — DENIED':'FAIL — unexpected response'));
+  } catch {results.push(method+': FAIL — request error');}
+  status.textContent=results.join('\n');
+ }
+ status.textContent+='\n'+results.filter(x=>x.includes('PASS')).length+'/'+checks.length+' PASS';
+ button.disabled=false;
+});
+</script></body></html>

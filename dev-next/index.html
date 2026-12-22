@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>教師入口 · School Support</title>
+<link rel="stylesheet" href="./styles/base.css">
+<link rel="stylesheet" href="./styles/roster.css">
+<link rel="stylesheet" href="./styles/import.css">
+<link rel="stylesheet" href="./styles/grid.css?v=0114">
+<link rel="stylesheet" href="./styles/layout.css">
+<link rel="stylesheet" href="./styles/marks.css?v=0114">
+<link rel="stylesheet" href="./styles/access.css?v=0114">
+</head>
+<body>
+<div id="idleNotice" role="alert" hidden>即將鎖定，請確認儲存狀態。<button id="stay" type="button">繼續使用</button></div>
+<main>
+<article id="home">
+<aside>
+  <div class="brand">
+    <svg aria-hidden="true" width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#f9df9d" stroke-linejoin="round" stroke-width="2.4">
+      <path d="M4 11Q14 9 22 16Q30 9 40 11V34Q30 32 22 38Q14 32 4 34ZM22 16V38"/>
+      <circle fill="#f9df9d" cx="22" cy="7" r="3" stroke="none"/>
+    </svg>
+    <div>學校支援系統<span>SCHOOL SUPPORT</span></div>
+  </div>
+  <svg class="campus" aria-hidden="true" viewBox="0 0 380 322">
+    <defs>
+      <pattern id="windows" patternUnits="userSpaceOnUse" width="26" height="33" x="8" y="9">
+        <path fill="#29675e" d="M0 0h14v22H0z"/><path stroke="#abc9b8" d="M7 0v22M0 9h14"/>
+      </pattern>
+      <g id="tree"><path fill="#72b291" d="M0 0Q-38 0-18-48Q0-102 18-48Q38 0 0 0"/><path stroke="#215e51" stroke-width="3" fill="none" d="M0 20v-67M0-20l-11-13M0-7l11-16"/></g>
+    </defs>
+    <circle cx="258" cy="90" r="55" fill="#f5d383"/>
+    <path fill="none" stroke="#98c8ad" stroke-width="2" stroke-linecap="round" d="M72 55q8-4 15 4q4-10 13-10M122 82q6-4 12 2q4-8 11-8"/>
+    <path fill="#36836c" d="M0 167Q64 124 154 168T380 137V322H0"/>
+    <path fill="#80b999" d="M0 172Q145 216 380 164V322H0"/>
+    <path fill="#e8ddbc" d="M50 161H328V273H50z"/>
+    <path fill="#d58760" d="M36 171L60 138H319L343 171z"/>
+    <path fill="url(#windows)" d="M59 180H319V240H59z"/>
+    <path fill="#fcf1d0" d="M139 262V134L189 96L239 134V262z"/>
+    <path stroke="#bc684c" stroke-width="10" fill="none" d="M126 144l63-51 63 51"/>
+    <circle cx="189" cy="149" r="20" fill="#fffdf0" stroke="#357765" stroke-width="5"/>
+    <path fill="none" stroke="#174e48" stroke-width="3" stroke-linecap="round" d="M189 136v13l8 6"/>
+    <path fill="#27665a" d="M166 262V214a23 23 0 0 1 46 0V262"/>
+    <path stroke="#efcf9c" stroke-width="3" d="M189 231v30M166 227h46"/>
+    <path fill="#bcd6a9" d="M0 249Q187 264 380 250V322H0"/>
+    <path fill="#f4e7bb" d="M167 257h44l64 65H95z"/>
+    <use href="#tree" x="46" y="248"/><use href="#tree" x="317" y="236"/><use href="#tree" x="347" y="253"/>
+    <path fill="#286956" d="M0 248Q85 249 159 322H0M380 239Q291 246 222 322H380"/>
+    <path fill="#17473f" d="M0 282Q94 274 124 322H0M380 272Q315 266 260 322H380"/>
+  </svg>
+</aside>
+<section aria-labelledby="heading">
+  <small id="kicker" lang="en">TEACHER SIGN-IN</small>
+  <h1 id="heading" tabindex="-1">教師登入</h1>
+  <div id="entry">
+    <p>請使用已獲授權的 Google 帳號登入。</p>
+    <div id="googleLogin"></div>
+    <button id="login" type="button">使用 Google 帳號繼續</button>
+    <button id="cancel" type="button" hidden>取消登入</button>
+    <a class="familyPortal" href="./family.html">學生與家長成績查詢 →</a>
+  </div>
+  <div id="staff" hidden>
+    <div id="env"></div>
+    <p>已驗證的 Google 帳號<br><span id="teacher"></span></p>
+    <details id="recovery" hidden><summary>逾時前的表格草稿（僅本分頁）</summary>
+      <p>請先重讀並核對已儲存內容，僅貼回尚未儲存的格子。</p>
+      <textarea id="draft" readonly rows="7"></textarea><button type="button" id="discardDraft">清除草稿</button>
+    </details>
+    <button id="openRoster"  type="button">班級名冊</button>
+    <button id="openMarks" type="button" hidden>考試登分</button>
+    <button id="logout" type="button">登出教師端</button>
+  </div>
+  <p id="message" role="status" aria-live="polite"></p>
+  <footer>使用共用裝置時，離開前請登出教師端及 Google 帳號。</footer>
+</section>
+</article>
+<article id="roster" hidden aria-labelledby="rosterHeading">
+  <header>
+    <h1 id="rosterHeading" tabindex="-1">班級名冊</h1><span id="total"></span><span id="missingSeats" role="status" hidden></span>
+
+    <label id="quickFile">上傳檔案<input id="directFile" type="file" accept=".csv,.xlsx" aria-label="上傳檔案"></label>
+    <details id="menu"><summary>更多 ▾</summary>
+      <div id="menuPanel">
+        <button type="button" id="fromRoster" hidden>考試登分</button>
+        <button type="button" id="history">版本紀錄</button>
+        <button type="button" id="renameClass">重新命名班級</button>
+        <button type="button" id="retireClass">刪除班級名冊</button>
+        <button type="button" id="replace">覆蓋此班名冊</button>
+        <button type="button" id="bulk" disabled>批次匯入</button>
+        <button type="button" id="addRow">跳到空白列</button>
+        <button type="button" id="toggleForm">單筆模式</button>
+        <button type="button" id="back">教師工作區</button>
+        <button type="button" id="exit">登出</button>
+      </div>
+    </details>
+  </header>
+  <div class="toolbar">
+    <select id="classPicker" aria-label="開啟班級" hidden></select>
+    <input id="className" aria-label="班級名稱" placeholder="班級名稱，例如 新學年二年甲班" autocomplete="off" maxlength="100" hidden>
+    <button type="button" id="createClass" hidden>儲存班級</button>
+    <button type="button" id="saveName" hidden>儲存班名</button>
+    <button type="button" id="cancelName" class="quiet" hidden>取消更名</button>
+    <button type="button" id="refresh" class="quiet">重新讀取</button>
+    <p id="rosterNotice" role="status" aria-live="polite"></p>
+  </div>
+  <div id="consentBox" hidden>
+    <strong>需要 Google 檔案權限</strong>
+    <p>請允許此應用程式存取它使用的特定檔案。授權後回到這裡，按「重新讀取」。授權前可貼上預覽，但無法儲存或讀取版本。</p>
+    <a id="authorize" target="_blank" rel="noopener noreferrer" hidden>前往 Google 授權 ↗</a>
+  </div>
+  <div id="importer" hidden>
+    <div class="paneltitle"><h2 id="importTitle" tabindex="-1">批次匯入</h2><a id="template" download="roster.csv">下載 CSV 範本</a></div>
+    <label>匯入方式 <select id="importMode"><option value="add">只新增</option><option value="replace">覆蓋此班名冊</option></select></label>
+    <p id="importHelp">第一列請填「姓名」，「座號」可選填。只新增學生，不會覆蓋原名冊。</p>
+    <div class="inputBox">
+      <div id="filePanel">
+      <label for="upload">選擇名冊檔案</label>
+      <input id="upload" type="file" accept=".csv,.xlsx" aria-describedby="fileHelp">
+      <div id="fileHelp">Excel (.xlsx) 第一張可見工作表或 UTF-8 CSV，單次最多 500 人、2 MB。</div>
+      </div>
+      <div id="pastePanel" hidden>
+        <label for="pasteText">貼上名冊（含「姓名」表頭，可加「座號」）</label>
+        <textarea id="pasteText" autocomplete="off" spellcheck="false" rows="3" placeholder="從 Excel 或 Google 試算表複製姓名或座號和姓名，連同第一列一起貼上。"></textarea>
+      </div>
+      <button id="switchInput" type="button" class="quiet">或從試算表貼上名冊</button>
+    </div>
+    <p id="fileStatus" role="status" aria-live="polite"></p>
+    <div id="review" hidden>
+      <table><thead><tr><th>列</th><th>座號</th><th>姓名</th><th>檢查結果</th></tr></thead><tbody id="previewRows"></tbody></table>
+    </div>
+    <div class="actions"><button id="applyBatch" type="button" disabled>確認匯入</button><button id="cancelBatch" class="quiet" type="button">取消匯入</button></div>
+  </div>
+  <div id="single">
+    <h2 id="listHeading" hidden>學生名單</h2>
+    <div id="sheet">
+      <div class="sheetBar">
+        <button id="undoGrid" type="button" class="quiet" hidden>取消變更</button>
+        <button id="saveGrid" type="button" hidden>立即儲存</button>
+      </div>
+      <p id="gridHelp">座號、姓名可一次貼上兩欄；學號、Password 也可從學號欄一次貼上兩欄、多位學生，或各自單欄向下貼上。Password 預設空白且帳號鎖定；輸入密碼才啟用，清空會重新鎖定。若顯示 ***，請先按同列「重設密碼」。</p>
+      <div id="versions" hidden>
+        <div class="paneltitle"><h2>本次登入的版本</h2><button id="closeHistory" class="quiet" type="button">關閉紀錄</button></div>
+        <p>依班級保留初始版和最近 10 個舊版。還原會另存新版。登出、逾時或重新整理後清除紀錄。</p>
+        <div id="versionList"></div>
+      </div>
+      <div id="changeReview" hidden>
+        <h2 id="changeHeading" tabindex="-1"></h2>
+        <p id="changeSummary"></p>
+        <div id="changes"></div>
+        <div class="actions"><button id="confirmChange" type="button"></button><button id="cancelChange" class="quiet" type="button">取消</button></div>
+      </div>
+      <p id="passwordNotice" role="status"></p>
+      <div id="gridWrap">
+        <table id="grid" aria-label="可編輯班級名冊" aria-describedby="gridHelp">
+          <thead><tr><th scope="col">列</th><th scope="col">座號</th><th scope="col">姓名</th><th scope="col">學號（選填）</th><th scope="col">Password</th><th scope="col" aria-label="操作"></th></tr></thead>
+          <tbody id="gridRows"></tbody>
+        </table>
+      </div>
+
+    </div>
+    <div id="formView" class="content" hidden>
+
+    <div>
+      <div class="row labels" aria-hidden="true"><span>座號</span><span>姓名</span><span>操作</span></div>
+      <div id="students" role="list" aria-labelledby="listHeading"></div>
+      <p id="empty" hidden>這個班級還沒有學生，可批次匯入或新增一位。</p>
+    </div>
+    <form id="editor" autocomplete="off">
+      <h2 id="mode">新增學生</h2>
+      <label>座號（選填）<input id="seat" placeholder="選填" maxlength="9" inputmode="numeric"></label>
+      <label>姓名<input id="studentName" placeholder="請輸入姓名" maxlength="100" required></label>
+      <div class="actions">
+        <button type="submit" id="save">新增並儲存</button>
+        <button type="button" class="quiet" id="discard">取消</button>
+      </div>
+    </form>
+    </div>
+  </div>
+  <footer>學校支援系統<span id="rosterEnv"></span></footer>
+</article>
+<article id="marks" hidden aria-labelledby="examHeading">
+  <header>
+    <h1 id="examHeading" tabindex="-1">考試登分</h1>
+    <span id="examCount"></span>
+    <button id="examRoster" type="button">班級名冊</button>
+    <button id="examBack" type="button">教師工作區</button>
+    <button id="examLogout" type="button">登出</button>
+  </header>
+  <div class="examBar">
+    <select id="examClass" aria-label="登分班級"></select>
+    <select id="sitting" aria-label="考次"><option value="E1">第一次月考</option><option value="E2">第二次月考</option></select>
+    <button id="examNew" type="button" disabled>＋ 新增考試</button>
+    <button id="releaseExam" type="button" disabled>開放原始分</button>
+    <button id="subjectsOpen" type="button" disabled>科目與權重</button>
+    <button id="reportOpen" type="button" disabled>成績單與版本開放</button>
+    <button id="examReload" type="button">重新讀取</button>
+    <button id="examUndo" type="button" hidden>取消變更</button>
+    <span id="examStatus" role="status"></span>
+  </div>
+  <form id="assessmentForm" hidden>
+    <label for="assessmentName">考試名稱</label>
+    <input id="assessmentName" required maxlength="100" autocomplete="off" placeholder="例如：英文單字小考 1">
+    <select id="assessmentSubject" aria-label="登分欄位">
+      <option value="">單欄成績</option>
+      <option>國文</option><option>英文</option><option>數學</option><option>歷史</option>
+      <option>地理</option><option>公民</option><option>自然</option>
+      <option value="all">七科</option>
+    </select>
+    <button id="assessmentCreate" type="submit">開始登分</button>
+    <button id="assessmentCancel" type="button">取消</button>
+    <span id="assessmentError" role="alert" hidden></span>
+  </form>
+  <div id="examReview" role="group" aria-labelledby="examPrompt" hidden>
+    <span id="examPrompt" role="alert"></span>
+    <button type="button" id="examApply">確認貼上</button>
+    <button type="button" id="examCancel">取消</button>
+  </div>
+  <dialog id="subjectsDialog" aria-labelledby="subjectsHeading">
+    <h2 id="subjectsHeading">科目與權重</h2>
+    <p>只套用到本班本次月考與平時。權重 0 不納入平均。移除只隱藏原分數，重新新增同名科目會從空白開始。儲存後請重新核對並開放成績。</p>
+    <fieldset id="subjectFields">
+      <div id="subjectList"></div>
+      <button type="button" id="addSubject">＋ 新增科目</button>
+      <button type="button" id="subjectCancel">取消</button>
+      <button type="button" id="subjectSave">儲存並重算</button>
+    </fieldset>
+    <p role="status" id="subjectStatus"></p>
+  </dialog>
+  <dialog id="reportDialog" aria-labelledby="reportTitle">
+    <h2 id="reportTitle"></h2>
+    <label>成績版本 <select id="reportView"><option value="exam">純月考</option><option value="blended">含平時（各半）</option></select></label>
+    <button id="reportClose" type="button">關閉</button>
+    <p id="reportStatus" role="status"></p>
+    <div class="reportScroll"><table><tbody id="reportBody"></tbody></table></div>
+    <details><summary>填入校方三標與校排</summary>
+      <label>來源 <input id="officialSource" maxlength="80"></label>
+      <label><input type="checkbox" id="sameClass">三標來源為本班</label>
+      <label>前標、均標、後標各一列，依上表科目順序貼上 <textarea id="officialBands" rows="3"></textarea></label>
+      <label>校排依上表學生順序每人一列，無資料留空行 <textarea id="officialRanks" rows="5"></textarea></label>
+      <button type="button" id="officialSave">儲存校方資料並重新核對</button>
+    </details>
+    <button type="button" id="reportPublish" disabled>開放本版本給家庭</button>
+  </dialog>
+  <p id="examHelp">分數 -100～+999，最多兩位小數。缺考請填「缺考」或按 F2，補考直接改原格。從 Excel 貼上時，若含座號或姓名請連表頭一起貼。</p>
+  <p id="examEmpty" hidden>請先到「班級名冊」建立或加入學生，再回來登分。</p>
+  <div id="examScroll" hidden>
+    <table aria-label="本次考試原始成績" aria-describedby="examHelp">
+      <thead><tr id="examHeaders"></tr></thead>
+      <tbody id="examRows"></tbody>
+    </table>
+  </div>
+  <footer>Dev · 僅限虛構資料　空白代表尚未登分。小考各自儲存，尚未計入平時成績。</footer>
+</article>
+</main>
+<dialog id="releaseDialog" aria-labelledby="releaseHeading">
+  <div class="familyHead"><h2 id="releaseHeading">開放查詢</h2><button type="button" id="releaseClose">關閉</button></div>
+  <div id="releaseTitle"></div>
+  <p id="releaseInfo" role="status"></p>
+  <button type="button" id="releaseChange" disabled>開放本次成績</button>
+  <p>開放後若更新名冊或分數，請重新核對並開放。學號與密碼可在「班級名冊」設定。</p>
+</dialog>
+<script type="module" src="./standalone.js?v=0114"></script>
+</body>
+</html>

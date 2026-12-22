@@ -1,0 +1,41 @@
+.familyPortal{display:block;max-width:100%;text-align:center;margin:24px auto 0;color:#095a4c;text-decoration:none;font-weight:650;padding:10px 12px;border-radius:9px;background:#edf6f1}
+.familyPortal:hover{background:#dcefe5}
+#roster #studentAccounts{color:#10584c;background:#eaf5ee}
+dialog{width:min(590px,94vw);max-height:88dvh;border:1px solid #bed9cd;border-radius:18px;box-shadow:0 20px 80px #0b33242b;padding:22px 24px;color:#183e37}
+dialog::backdrop{background:#0c302b66}
+dialog h2{margin:0;font-size:22px}
+dialog p{font-size:14px;line-height:1.55;margin:14px 0;overflow-wrap:anywhere}
+dialog p:empty{display:none}
+dialog button{width:auto;min-height:38px;font-size:14px;border-radius:8px;padding:6px 12px}
+dialog button:disabled{opacity:.5;cursor:default}
+.familyHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#accountClass,#releaseTitle{font-weight:650;margin-top:10px;overflow-wrap:anywhere}
+#accountClose,#releaseClose,#accountReturn,#cancelAccount,#accountRows button{background:white;border:1px solid #bed6cb;color:#115b4b}
+#accountRows{max-height:45dvh;overflow:auto;margin:12px 0}
+#accountRows>div{display:grid;grid-template-columns:minmax(0,1fr) 135px 88px 62px;gap:6px;align-items:center;padding:9px 4px;border-top:1px solid #dce9e3;font-size:14px}
+#accountRows strong{overflow-wrap:anywhere}
+#accountRows span{font-variant-numeric:tabular-nums;font-size:13px}
+#accountRows button{padding:5px 7px;min-height:34px}
+#accountRows button:hover{background:#e2f3eb}
+#accountRows button:nth-child(4){color:#954016}
+#familyAddress{display:inline-block;color:#156052;font-size:14px;margin-top:12px}
+#cards>div{border:1px dashed #a6c5b6;border-radius:8px;padding:14px;margin:12px 0;break-inside:avoid}
+#cards small,#cards strong{display:block;letter-spacing:0;overflow-wrap:anywhere}
+#cards small{margin:3px 0 8px;font-size:12px}
+#cards code{color:#123e31;user-select:all;font-size:15px;overflow-wrap:anywhere}
+#issued>p{color:#7c4300}
+#releaseDialog{max-width:440px}
+@media(max-width:570px){
+ dialog{padding:18px 14px}
+ #accountRows>div{grid-template-columns:minmax(0,1fr) 84px 52px}
+ #accountRows span{grid-row:2;grid-column:1}
+ #accountRows button{grid-row:span 2}
+ #cards code{display:block}
+}
+@media print{
+ body:has(#accountDialog[open] #issued:not([hidden]))>*:not(#accountDialog){display:none!important}
+ #accountDialog[open]{position:static;inset:auto;overflow:visible;width:100%;max-width:none;height:auto;max-height:none;padding:0;box-shadow:none;border:none}
+ #accountDialog::backdrop{background:white}
+ #accountDialog a,#accountDialog button,#accountDialog p,#accountDialog .familyHead{display:none!important}
+ #cards>div{border-radius:0}
+}

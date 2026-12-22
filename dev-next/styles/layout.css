@@ -1,0 +1,59 @@
+/* Keep the roster and its cells above the fold. */
+main:has(#roster:not([hidden])){display:block;padding:0;background:white}
+#roster{width:100%;max-width:1120px;border:0;border-radius:0;box-shadow:none;margin:0 auto;overflow:visible}
+#roster header{background:white;color:#103d37;padding:18px 24px 12px;gap:14px;justify-content:flex-start}
+#roster h1{font-size:23px;letter-spacing:.02em}
+#roster header #total{margin-right:auto}
+#roster header button,#roster #quickFile{border:1px solid #c6d9d1;background:white;font-size:15px;min-height:38px;color:#14584c;padding:6px 13px;border-radius:8px;cursor:pointer}
+#roster header button:hover,#roster #quickFile:hover{background:#f0f6f2}
+#roster header #bulk{background:#136557;color:white;border-color:#136557;width:auto}
+#menu{position:relative}
+#menu summary{cursor:pointer;list-style:none;color:#164e47;padding:6px 10px;font-weight:600;font-size:15px;white-space:nowrap}
+#menu summary::-webkit-details-marker{display:none}
+#menuPanel{display:grid;position:absolute;z-index:5;background:white;right:0;top:100%;padding:6px;min-width:186px;border:1px solid #d7e2dc;box-shadow:0 12px 28px #183a3220;border-radius:12px}
+#roster #menuPanel button{text-align:left;border:0;font-weight:500;width:100%;margin:0}
+#roster #menuPanel #exit{border-top:1px solid #e0e8e4;color:#973d24}
+#roster .toolbar{margin:0 24px;padding:0 0 12px;border:0;background:white;gap:8px}
+#roster .toolbar label,#roster .toolbar select,#roster .toolbar input{font-size:14px}
+#roster .toolbar select,#roster .toolbar input{padding:4px 7px;min-height:32px;border-color:#d8e5dd;border-radius:6px}
+#roster #refresh{margin-left:0;font-size:14px;min-height:32px;padding:4px 8px}
+#roster #rosterNotice{padding:3px 8px;min-height:0;margin:0 0 0 auto;font-size:14px}
+#sheet{padding:0 24px}
+#sheet #gridHelp{font-size:15px;margin:0 0 10px;color:#3e635b}
+#gridWrap{border-radius:6px;max-height:calc(100dvh - 180px);min-height:190px}
+#grid th:first-child,#grid td:first-child{display:none}
+#grid th:nth-child(2){width:18%;max-width:150px}
+#grid th{font-size:15px;background:#e5f1eb;color:#25564b}
+#roster #grid td input{min-height:37px;padding:5px 12px}
+#grid tr:focus-within td{background-color:#f5fcf8}
+#roster #grid button{font-size:14px;min-height:34px;padding:4px 8px}
+#roster #grid button:disabled{visibility:hidden}
+#sheet .sheetBar:has(button:not([hidden])){margin:0 0 12px}
+#roster #undoGrid,#roster #saveGrid{padding:4px 10px;min-height:34px;font-size:14px}
+#roster[data-drag=true] #gridWrap{outline:3px dashed #36806a;background:#e6f4ed}
+#roster #quickFile{position:relative;overflow:hidden}
+#roster #quickFile input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#roster #quickFile:focus-within{outline:2px solid #186555}
+#roster #quickFile:has(:disabled){opacity:.5}
+#roster footer{font-size:12px;margin:0 24px;padding:8px 0;border:0}
+@media(max-width:620px){
+#roster header{gap:6px;padding:12px 10px}
+#roster h1{font-size:20px}
+#roster #total{padding:2px 7px}
+#roster #quickFile,#menu summary{padding:5px 8px;font-size:14px;min-height:34px}
+#roster .toolbar{margin:0 10px;gap:6px}
+#sheet{padding:0 10px}
+#sheet #gridHelp{font-size:14px}
+#roster #rosterNotice{padding:0;font-size:13px}
+#grid th:nth-child(2){width:22%}
+#roster #grid td input{padding:6px}
+}
+#roster .toolbar #className{width:260px;max-width:100%;font-size:15px;min-height:36px}
+#roster .toolbar #classPicker{max-width:min(100%,320px);font-weight:600;color:#174b40;min-height:36px}
+#roster .toolbar button{min-height:34px;padding:5px 10px;font-size:14px}
+#roster #grid tr[data-missing=true] td:nth-child(2),#roster #grid tr[data-missing=true] td:nth-child(2) input,.missingSeat{background:#fff1c5;color:#815000}
+#roster #grid tr[data-missing=true] td:nth-child(2) input::placeholder{color:#865200;opacity:1}
+#missingSeats{color:#734800;font-size:14px;background:#fff1c5;padding:3px 9px;border-radius:5px}
+#roster #grid th:nth-child(2){width:18%;min-width:86px}
+#roster #menuPanel{max-height:68vh;overflow-y:auto}
+@media(max-width:620px){#roster #grid th:nth-child(2){width:80px}#roster .toolbar #className{flex:1 1 175px;min-width:136px}#roster .toolbar #classPicker{max-width:100%}#missingSeats{order:5}#roster #rosterNotice{margin-left:0;width:100%}}
