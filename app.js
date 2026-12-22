@@ -1,7 +1,7 @@
-import {createSession} from './auth/session.js?v=0115';
-import {createClient} from './api/client.js?v=0115';
-import {mountMarks} from './marks/controller.js?v=0115';
-import {mountRoster} from './roster/controller.js?v=0115';
+import {createSession} from './auth/session.js?v=0116';
+import {createClient} from './api/client.js?v=0116';
+import {mountMarks} from './marks/controller.js?v=0116';
+import {mountRoster} from './roster/controller.js?v=0116';
 
 export function mount({transport, document, window, clock = window, direct = false, onLocked, landing=false,fastStartup=false}) {
   const api = createClient(transport,{fastStartup,conditional:fastStartup});
@@ -22,5 +22,12 @@ export function mount({transport, document, window, clock = window, direct = fal
     clear:session.clear,openRoster:id=>roster.open(id)
   });
   if (direct) session.enter(direct);
-  return {enter:session.enter,restore:session.restore};
+  function devDiagnostic(call) {
+    const ticket=session.ticket();
+    if(!ticket||!el('env').textContent.startsWith('Dev'))return Promise.reject(Error('DENIED'));
+    return call(ticket);
+  }
+  return {enter:session.enter,restore:session.restore,
+    resetCatalogCache:()=>devDiagnostic(api.resetCatalogCache),
+    resetPerfFixtures:command=>devDiagnostic(ticket=>api.resetPerfFixtures(ticket,command))};
 }

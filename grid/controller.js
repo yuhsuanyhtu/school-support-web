@@ -1,7 +1,7 @@
 import {cellData, keyOf, byId} from './rows.js';
-import {createCells} from './cells.js?v=0115';
-import {parsePaste, parseFourPaste, validateFourRows} from './clipboard.js?v=0115';
-import {showReview} from './review.js?v=0115';
+import {createCells} from './cells.js?v=0116';
+import {parsePaste, parseFourPaste, validateFourRows} from './clipboard.js?v=0116';
+import {showReview} from './review.js?v=0116';
 import {bindToolbar} from './toolbar.js';
 import {validateGrid} from './validation.js';
 import {revision, bindSavedRows} from './commit.js';

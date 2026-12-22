@@ -10,6 +10,8 @@ export function createClient(transport,{fastStartup=false,conditional=false}={})
     renew: ticket => call('renew',ticket),
     signOut: ticket => call('signOut', ticket),
     workspace: ticket => call('workspace', ticket),
+    resetCatalogCache: ticket => call('resetCatalogCache',ticket),
+    resetPerfFixtures: (ticket,command) => call('resetPerfFixtures',ticket,command),
     classes: () => call('familyClasses'),
     change: (login,password,next) => call('familyChange',login,password,next),
     lookup: (login,password) => call('familyLogin',login,password),

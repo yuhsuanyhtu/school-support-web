@@ -96,7 +96,7 @@ export function createSession({el, window, clock, api, onClose, onOpen, onLocked
     el('cancel').hidden = false;
     el('cancel').focus();
     notify('正在確認 Google 帳號與教師權限…');
-    timer = clock.setTimeout(() => clear('連線逾時，請重試。', true), 30000);
+    timer = clock.setTimeout(() => {preference(true);clear('連線逾時，請重試。', true);}, 30000);
     try {
       const result = restoreTicket ? await api.resume(restoreTicket) : await api.signIn(credential);
       const ticket=restoreTicket || result.ticket;
@@ -128,12 +128,12 @@ export function createSession({el, window, clock, api, onClose, onOpen, onLocked
       if (direct===true || direct==='marks') onOpen(direct,result.roster,result.catalog);
       return true;
     } catch {
-      if (id === generation) clear(restoreTicket ? '' : '無法進入教師端。請確認 Google 帳號已獲授權，或稍後重試。', true);
+      if (id === generation) {preference(true);clear(restoreTicket ? '' : '無法進入教師端。請確認 Google 帳號已獲授權，或稍後重試。', true);}
       return false;
     }
   }
   el('login').onclick = () => enter();
-  el('cancel').onclick = () => { clear('已取消登入。'); el('login').focus(); };
+  el('cancel').onclick = () => { preference(true);clear('已取消登入。'); el('login').focus(); };
   el('logout').onclick = () => { preference(true);clear('已離開教師端。Google 帳號仍保持登入。'); el('login').focus(); };
   async function restore() {
     const ticket=suspendedTicket;
