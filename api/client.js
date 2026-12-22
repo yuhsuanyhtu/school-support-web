@@ -82,7 +82,8 @@ export function createClient(transport,{fastStartup=false,conditional=false}={})
         retire: (id,command) => mutate('retireClass',id,command),
         save: (id,row) => mutate('saveStudent',id,row),
         append: (id,rows) => mutate('importRoster',id,rows),
-        revise: (id,change) => mutate('reviseRoster',id,change)
+        revise: (id,change) => mutate('reviseRoster',id,change),
+        reviseFour: (id,change) => mutate('reviseRosterFour',id,change)
       });
     }
   };

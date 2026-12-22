@@ -1,1 +1,1 @@
-export const config = Object.freeze({"clientId":"1085976955520-28q257q1smg438p58nuhqk2nhpsja1ob.apps.googleusercontent.com","endpoint":"https://script.google.com/macros/s/AKfycbx7HHx0wLecnBXPKcOCbBLrfOt_VTw9j_6Z7-5IEU0RXufd8LCTxWpvUVMvcIGcvLKcBw/exec"});
+export const config = Object.freeze({"endpoint":"https://script.google.com/macros/s/AKfycbxpbCmzSNfSByy7-PNdToHdVkMS5k3FSMsZondBg67kXAhLg62fVF48AYfCJbo_Uemh/exec","clientId":"105788283312-hqug0cmjvt3mamj4kv0gu975ggh23pij.apps.googleusercontent.com"});

@@ -1,7 +1,7 @@
 import {cellData, keyOf, byId} from './rows.js';
-import {createCells} from './cells.js?v=0114';
-import {parsePaste} from './clipboard.js';
-import {showReview} from './review.js';
+import {createCells} from './cells.js?v=0115';
+import {parsePaste, parseFourPaste, validateFourRows} from './clipboard.js?v=0115';
+import {showReview} from './review.js?v=0115';
 import {bindToolbar} from './toolbar.js';
 import {validateGrid} from './validation.js';
 import {revision, bindSavedRows} from './commit.js';
@@ -10,7 +10,7 @@ export function createGrid({accounts, el, document, window, clock, state, histor
   draft, importing, isNew, signedIn, clear, seatReminder, rosterAction, display, emptyList,
   nameOK, nameError, bindClasses, showConsent}) {
   let original = [], lines = [], reviewChange = null, autosave, saving = false, uncertain = false;
-  let gridDirty = false, multiEdit = false, composing = false, gridSerial = 0;
+  let fourNew = false, gridDirty = false, multiEdit = false, composing = false, gridSerial = 0;
 
   const {cellFocus, appendLine, markSeat} = createCells({
     onAppend:row=>{if(state.loaded) accounts.draft(row,lines);},
@@ -24,6 +24,7 @@ export function createGrid({accounts, el, document, window, clock, state, histor
         renderLines(remaining.map(cellData));
         remaining.forEach((item,i)=>{
           if(item.passwordDraft && lines[i].passwordDraft) lines[i].passwordDraft.value=item.passwordDraft.value;
+          if(item.numberDraft && lines[i].numberDraft) lines[i].numberDraft.value=item.numberDraft.value;
         });
         inspectGrid();
       } else {
@@ -72,7 +73,7 @@ export function createGrid({accounts, el, document, window, clock, state, histor
     ++gridSerial;
     clock.clearTimeout(autosave);
     clearReview();
-    original=[]; lines=[]; gridDirty=saving=uncertain=multiEdit=composing=false;
+    original=[]; lines=[]; fourNew=gridDirty=saving=uncertain=multiEdit=composing=false;
     el('gridRows').replaceChildren();
   }
   function renderLines(rows,credentials) {
@@ -127,6 +128,7 @@ export function createGrid({accounts, el, document, window, clock, state, histor
     if(start<0) start=lines.length;
     event.preventDefault();
     try {
+      if(text.split(/\r?\n/).some(row=>row.split('\t').length>=4)) {pasteFour(text,start,col);return;}
       const parsed = parsePaste(text, col, original.length);
       const data = parsed.data;
       col = parsed.col;
@@ -143,6 +145,41 @@ export function createGrid({accounts, el, document, window, clock, state, histor
       inspectGrid();
     } catch(e) {notice(e.message,true);}
   }
+  function pasteFour(text,start,col) {
+    if(!state.loaded || !signedIn() || el('openMarks').hidden || saving || composing)
+      throw Error('請先完成登入、讀取名冊並停止目前編輯。整批未變更。');
+    const data=parseFourPaste(text,col), fresh=isNew();
+    const current=activeLines();
+    if(start>current.length || current.some((r,i)=>r!==lines[i]))
+      throw Error('請從既有學生列或緊接的空白列開始貼上。整批未變更。');
+    if(!fresh && (gridDirty || current.length!==original.length || current.some(r=>!r.account)))
+      throw Error('請先完成目前的變更，並等學號與密碼載入後再貼上。整批未變更。');
+    const planned=current.map(r=>({...cellData(r),number:r.id?r.account?.number:r.numberDraft?.value||''}));
+    const credentials=[];
+    data.forEach(({seat,name,number,password},i)=>{
+      const index=start+i, r=lines[index];
+      if(r?.id && (!r.account || !r.passwordEditor || r.account.password==='***' ||
+          (!r.passwordEditor.canEdit && password)))
+        throw Error('貼上範圍包含受保護密碼，請先完成該列重設。整批未變更。');
+      planned[index]={...(r?.id?{id:r.id,version:r.version}:{}),seat,name,number};
+      credentials.push({index,number,password,previousNumber:r?.account?.number||'',version:r?.account?.version||''});
+    });
+    validateFourRows(planned);
+    if(fresh) {
+      for(const [i,{seat,name,number,password}] of data.entries()){
+        if(!lines[start+i]) appendLine();
+        const r=lines[start+i];
+        r.seat=r.fields[0].value=seat;r.name=r.fields[1].value=name;
+        r.numberDraft.value=number;r.passwordDraft.value=password;
+      }
+      if(lines.at(-1).name || lines.at(-1).seat) appendLine();
+      fourNew=true;inspectGrid();
+      notice('已貼入 '+data.length+' 人、四欄資料。請填班級名稱並儲存班級。');
+    } else {
+      const rows=planned.map(({number,...row})=>row);
+      reviewGrid('edit',rows,'四欄貼上','確認四欄更新',credentials);
+    }
+  }
   function saveDraft() {
     if(state.archived || !state.loaded || !gridDirty || state.busy || saving || uncertain || composing || reviewChange ||
        lines.some(r=>r.problem) || importing()) return;
@@ -156,16 +193,16 @@ export function createGrid({accounts, el, document, window, clock, state, histor
     else sendGrid('edit',rows,'自動儲存',true);
   }
 
-  function reviewGrid(mode,rows,action,button) {
+  function reviewGrid(mode,rows,action,button,credentials) {
     if(state.archived || !state.loaded || state.busy || saving || uncertain) return;
     clock.clearTimeout(autosave);
     clearReview();
-    reviewChange={mode,rows,action};
-    showReview({document, el, notice, original, rows, action, mode, button});
+    reviewChange={mode,rows,action,credentials};
+    showReview({document, el, notice, original, rows, action, mode, button, credentialCount:credentials?.length||0});
     controls();
     el('changeHeading').focus();
   }
-  async function sendGrid(mode,rows,action,editable=false) {
+  async function sendGrid(mode,rows,action,editable=false,four) {
     if (state.archived || !signedIn() || !state.loaded || state.busy || saving || uncertain) return;
     clock.clearTimeout(autosave);
     const serial=++gridSerial;
@@ -175,7 +212,13 @@ export function createGrid({accounts, el, document, window, clock, state, histor
     notice('正在儲存並核對名冊…');
     try {
       const fresh=isNew();
-      const result=await service.revise(state.term,{...revision(original, rows, mode),
+      if(fresh && fourNew) {
+        four=sent.map((r,index)=>({index,number:r.numberDraft?.value||'',password:r.passwordDraft?.value||'',previousNumber:'',version:''}));
+        try {validateFourRows(rows.map((r,i)=>({...r,number:four[i].number})));}
+        catch(e){saving=false;notice(e.message,true);controls();return;}
+      }
+      const result=await (four?service.reviseFour:service.revise)(state.term,{...revision(original, rows, mode),
+        ...(four?{credentials:four}:{}),
         ...(fresh?{className:el('className').value.trim()}:{})});
       if(serial!==gridSerial) return;
       saving=false;
@@ -185,6 +228,10 @@ export function createGrid({accounts, el, document, window, clock, state, histor
         controls();
         return;
       }
+      if(four && ['INVALID','DUPLICATE','PROTECTED','RECOVERY'].includes(result.error)) {
+        const messages={INVALID:'四欄格式不符，整批未變更。',DUPLICATE:'座號或學號重複，整批未變更。',PROTECTED:'含受保護密碼，請先逐列重設，整批未變更。',RECOVERY:'先前儲存未確認，請重新讀取並核對整班資料後再提交完整四欄。'};
+        clearReview();notice(messages[result.error],true);controls();return;
+      }
       if(result.error==='EXPIRED') {
         clearReview();controls();
         notice('這個版本已過期，未變更名冊。',true);
@@ -193,7 +240,7 @@ export function createGrid({accounts, el, document, window, clock, state, histor
       if(result.error==='CONSENT') {
         emptyList();showConsent(result.url);controls();notice('請先授權，才能讀取或儲存名冊。',true);return;
       }
-      if(result.error || (!fresh && result.term!==state.term) || !Array.isArray(result.students)) {
+      if(result.error || (!fresh && result.term!==state.term) || !Array.isArray(result.students) || (four && result.credentialApplied!==true)) {
         clearReview();
         uncertain=true;
         notice(result.error==='STALE'?'其他視窗已變更名冊。本次未覆蓋，請重新讀取。':
@@ -202,7 +249,7 @@ export function createGrid({accounts, el, document, window, clock, state, histor
         return;
       }
       const credentials={passwords:new Map(),numbers:new Map()};
-      if(mode==='edit') sent.forEach((line,i)=>{
+      if(!four && mode==='edit') sent.forEach((line,i)=>{
         if(line.id || (!line.passwordDraft?.value && !line.numberDraft?.value)) return;
         const id=result.boundIds?.[i];
         const student=result.students.find(s=>s.id===id);
@@ -211,7 +258,7 @@ export function createGrid({accounts, el, document, window, clock, state, histor
         if(line.numberDraft?.value) credentials.numbers.set(id,line.numberDraft.value);
       });
       if(fresh) {
-        bindClasses(result);history.forget('@new');
+        fourNew=false;bindClasses(result);history.forget('@new');
         display(result.students,'儲存班級',false,credentials);
       } else if(!editable) display(result.students,action,false,credentials);
       else {
@@ -229,7 +276,7 @@ export function createGrid({accounts, el, document, window, clock, state, histor
     }
   }
   el('confirmChange').onclick=()=>{
-    if (reviewChange) sendGrid(reviewChange.mode,reviewChange.rows,reviewChange.action);
+    if (reviewChange) sendGrid(reviewChange.mode,reviewChange.rows,reviewChange.action,false,reviewChange.credentials);
   };
   el('cancelChange').onclick=()=>{
     if(saving) return;
@@ -241,7 +288,7 @@ export function createGrid({accounts, el, document, window, clock, state, histor
     if (saving || state.busy) return;
     if(uncertain) {rosterAction();return;}
     clock.clearTimeout(autosave);
-    gridDirty=multiEdit=false;
+    fourNew=gridDirty=multiEdit=false;
     renderLines(original);
     seatReminder(original);
     el('total').textContent=state.loaded?original.length+' 人':'';

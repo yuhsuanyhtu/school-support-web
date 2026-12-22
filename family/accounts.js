@@ -341,7 +341,8 @@ export function mountAccounts({el,document,window,api,signedIn,controls}) {
         const targets=new Map(lines.filter(r=>r.id).map(r=>[r.id,r]));
         if(numbers.size) await applyNumbers(Array.from(numbers,([id,value])=>({target:targets.get(id),value})),request);
         if(passwords.size) await apply(Array.from(passwords,([id,value])=>({target:targets.get(id),value})),request);
-      } else note('Password 空白代表帳號鎖定；可逐格輸入或向下貼上。*** 代表家庭已改密碼，請先按同列「重設密碼」。');
+      } else if(data.pending) note('前次四欄儲存未確認；家庭查詢暫停。請核對整班四欄並重新確認儲存。');
+      else note('Password 空白代表帳號鎖定；可逐格輸入或向下貼上。*** 代表家庭已改密碼，請先按同列「重設密碼」。');
       return request;
     } catch {if(current()) {busy=false;controls();note('學號與密碼未載入，密碼未確認。請重新讀取名冊。');}}
   }
