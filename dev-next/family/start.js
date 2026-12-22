@@ -1,7 +1,7 @@
-import {config} from '../config.js';
+import {config} from '../config.js?v=0115';
 import {createTransport} from '../api/transport.js';
-import {createClient} from '../api/client.js?v=0114';
-import {mountLookup} from './lookup.js?v=0114';
+import {createClient} from '../api/client.js?v=0115';
+import {mountLookup} from './lookup.js?v=0115';
 
 try {
   const {lookup,change,classes}=createClient(createTransport(config.endpoint));
