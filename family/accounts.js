@@ -210,7 +210,7 @@ export function mountAccounts({el,document,window,api,signedIn,controls}) {
     }
   }
   function close(){++serial;busy=false;activeTerm='';note('');}
-  async function open(term,lines,pending=new Map()) {
+  async function open(term,lines,pending=new Map(),accountSnapshot) {
     close();
     activeTerm=term;
     if (!signedIn() || el('openMarks').hidden || !lines.some(r=>r.id)) return;
@@ -221,9 +221,19 @@ export function mountAccounts({el,document,window,api,signedIn,controls}) {
     if(passwords.size||numbers.size){busy=true;controls();}
     note('讀取學號與密碼中…');
     try {
-      const data=await api.accounts(term,{op:'inline'});
+      const data=accountSnapshot===undefined?await api.accounts(term,{op:'inline'}):accountSnapshot;
       if (!current()) return;
+      if(!data||!Array.isArray(data.people)||accountSnapshot!==undefined&&data.term!==term)throw Error();
       const people=new Map(data.people.map(p=>[p.id,p]));
+      const saved=lines.filter(r=>r.id);
+      // Validate the whole learner mapping before rendering a single account cell.
+      if((accountSnapshot!==undefined&&(people.size!==saved.length||data.people.length!==saved.length))||saved.some(row=>{
+        const p=people.get(row.id);
+        // Legacy post-save callers may still hold a differently formatted or edited
+        // seat; only the combined read promises the exact, same-lock roster snapshot.
+        return !p||accountSnapshot!==undefined&&p.seat!==row.seat||typeof p.number!=='string'||typeof p.version!=='string'||
+          typeof p.enabled!=='boolean'||typeof p.password!=='string';
+      }))throw Error();
       for (const row of lines) {
         if (!row.id) continue;
         row.passwordDraft=null;

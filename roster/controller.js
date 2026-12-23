@@ -1,8 +1,8 @@
-import {mountAccounts} from '../family/accounts.js?v=0116';
-import {createGrid} from '../grid/controller.js?v=0116';
+import {mountAccounts} from '../family/accounts.js?v=0119';
+import {createGrid} from '../grid/controller.js?v=0119';
 import {createHistory} from '../grid/history.js';
 import {createImports} from '../imports/controller.js';
-import {createEditor} from './single.js';
+import {createEditor} from './single.js?v=0119';
 import {createClasses} from './classes.js';
 
 export function mountRoster({el, document, window, clock, service, signedIn, clear, openMarks}) {
@@ -99,9 +99,9 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
     el('roster').hidden = true;
     el('home').hidden = false;
   }
-  function display(rows,action='重新讀取',retain=false,credentials) {
-    if(!retain) grid.setGrid(rows,action,credentials);
-    else grid.loadPasswords(credentials);
+  function display(rows,action='重新讀取',retain=false,credentials,accountSnapshot) {
+    if(!retain) grid.setGrid(rows,action,credentials,accountSnapshot);
+    else grid.loadPasswords(credentials,accountSnapshot);
     state.currentSeats = new Set(rows.map(r=>r.seat));
     seatReminder(rows);
     editor.displayStudents(rows);
@@ -117,6 +117,7 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
     if (batch) imports.fileMessage('正在儲存並核對匯入結果…');
     const serial = ++state.rosterRequest;
     let pickerMarked=false;
+    const pickerAlreadyUsable=!el('classPicker').hidden&&!el('classPicker').disabled&&el('classPicker').value===state.term;
     state.busy = true;
     state.reading=!input;
     controls();
@@ -173,7 +174,7 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
         controls();
         if (!el('classPicker').hidden && !el('classPicker').disabled) {
           try {window.performance?.mark('school-selector-ready');pickerMarked=true;} catch {}
-          if(typeof window.requestAnimationFrame==='function') {
+          if(!pickerAlreadyUsable && typeof window.requestAnimationFrame==='function') {
             await new Promise(resolve=>window.requestAnimationFrame(()=>clock.setTimeout(resolve,0)));
             if(serial!==state.rosterRequest || !signedIn()) return;
           }
@@ -183,7 +184,7 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
       imports.dismissImport();
       clearConsent();
       state.loaded = true;
-      display(result.students,batch?'批次匯入':input?'單筆儲存':'重新讀取');
+      display(result.students,batch?'批次匯入':input?'單筆儲存':'重新讀取',false,undefined,result.accountSnapshot);
       editor.resetEditor();
       if(!input) {try {window.performance?.mark('school-roster-rendered');} catch {}}
       notice(batch ? '已匯入 ' + input.length + ' 人。' : input ? '已儲存。' : isNew()?'貼上名冊後，輸入班名並儲存。':state.archived?'封存班級為唯讀；名冊與成績保留供查閱。':'已開啟自動儲存');
@@ -193,6 +194,9 @@ export function mountRoster({el, document, window, clock, service, signedIn, cle
       if (serial === state.rosterRequest) {
         state.busy = state.reading = false;
         controls();
+        if(!input&&grid.completeFour()) {
+          try {window.performance?.mark('school-four-ready');} catch {}
+        }
         if(!pickerMarked && !input && state.loaded && !el('classPicker').hidden && !el('classPicker').disabled) {
           try {window.performance?.mark('school-selector-ready');} catch {}
         }

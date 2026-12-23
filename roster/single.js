@@ -16,6 +16,7 @@ export function createEditor({el, document, state, grid, controls, notice, class
     el('listHeading').textContent = classTitle();
     el('total').textContent = rows.length + ' 人';
     el('empty').hidden = rows.length !== 0;
+    const batch=document.createDocumentFragment();
     for (const item of rows) {
       const row = document.createElement('div');
       row.className = 'row';
@@ -48,8 +49,9 @@ export function createEditor({el, document, state, grid, controls, notice, class
         el('seat').focus();
       };
       row.append(seat, name, edit);
-      list.append(row);
+      batch.append(row);
     }
+    list.append(batch);
   }
   el('seat').oninput = el('studentName').oninput = controls;
   el('discard').onclick = () => { resetEditor(); notice('已取消。'); el('seat').focus(); };

@@ -1,7 +1,7 @@
 import {cellData, keyOf, byId} from './rows.js';
-import {createCells} from './cells.js?v=0116';
-import {parsePaste, parseFourPaste, validateFourRows} from './clipboard.js?v=0116';
-import {showReview} from './review.js?v=0116';
+import {createCells} from './cells.js?v=0119';
+import {parsePaste, parseFourPaste, validateFourRows} from './clipboard.js?v=0119';
+import {showReview} from './review.js?v=0119';
 import {bindToolbar} from './toolbar.js';
 import {validateGrid} from './validation.js';
 import {revision, bindSavedRows} from './commit.js';
@@ -76,22 +76,32 @@ export function createGrid({accounts, el, document, window, clock, state, histor
     original=[]; lines=[]; fourNew=gridDirty=saving=uncertain=multiEdit=composing=false;
     el('gridRows').replaceChildren();
   }
-  function renderLines(rows,credentials) {
+  function renderLines(rows,credentials,accountSnapshot) {
     lines=[];
     el('gridRows').replaceChildren();
-    for(const row of rows) appendLine(row);
+    const batch=document.createDocumentFragment();
+    for(const row of rows) appendLine(row,batch);
     if (!state.archived) {
-      if (!lines.length || lines.at(-1).id || lines.at(-1).seat || lines.at(-1).name) appendLine();
-      while(lines.length<50) appendLine();
-      loadPasswords(credentials);
+      if (!lines.length || lines.at(-1).id || lines.at(-1).seat || lines.at(-1).name) appendLine(undefined,batch);
+      while(lines.length<50) appendLine(undefined,batch);
+      loadPasswords(credentials,accountSnapshot);
     } else accounts.close();
+    el('gridRows').append(batch);
   }
-  function loadPasswords(credentials) { return accounts.open(state.term,lines,credentials); }
-  function setGrid(rows,action,credentials) {
+  function loadPasswords(credentials,accountSnapshot) { return accounts.open(state.term,lines,credentials,accountSnapshot); }
+  function setGrid(rows,action,credentials,accountSnapshot) {
     clearGrid();
     original=rows.map(cellData);
     history.record(state.term,original,action);
-    renderLines(original,credentials);
+    renderLines(original,credentials,accountSnapshot);
+  }
+  function completeFour() {
+    const saved=lines.filter(r=>r.id);
+    return signedIn()&&state.loaded&&!state.archived&&!state.busy&&!accounts.busy&&
+      !el('openMarks').hidden&&saved.length>0&&saved.length===original.length&&
+      saved.every(r=>r.account&&r.numberEditor&&!r.numberEditor.disabled&&r.passwordEditor&&
+        (!r.passwordEditor.canEdit||!r.passwordEditor.readOnly)&&r.resetButton&&!r.resetButton.disabled&&
+        r.fields.every(f=>!f.disabled));
   }
   const activeLines=()=>lines.filter(r=>r.id || r.seat.trim() || r.name.trim());
   function inspectGrid() {
@@ -327,7 +337,7 @@ export function createGrid({accounts, el, document, window, clock, state, histor
   });
 
   return {
-    loadPasswords, blockedGrid, blockedPicker, gridControls, cellFocus, clearGrid, setGrid, saveDraft, renderLines, replaceFromPreview,
+    loadPasswords, completeFour, blockedGrid, blockedPicker, gridControls, cellFocus, clearGrid, setGrid, saveDraft, renderLines, replaceFromPreview,
     get dirty() { return gridDirty; },
     get empty() { return !original.length; },
     get locked() { return saving || uncertain; },

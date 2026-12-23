@@ -3,7 +3,7 @@ export function createCells({onAppend,document, el, linesOf, isComposing, beginC
     const field=linesOf()[row]?.fields[col];
     if (field) { field.focus(); field.select?.(); }
   }
-  function appendLine(item={seat:'',name:''}) {
+  function appendLine(item={seat:'',name:''},target=el('gridRows')) {
     const r={...item,fields:[],problem:'',tr:document.createElement('tr')};
     const index=document.createElement('td');
     index.textContent=String(linesOf().length+1);
@@ -53,7 +53,7 @@ export function createCells({onAppend,document, el, linesOf, isComposing, beginC
     r.tr.append(actions);
     linesOf().push(r);
     onAppend?.(r);
-    el('gridRows').append(r.tr);
+    target.append(r.tr);
   }
   function markSeat(r){
     const missing=!!r.name.trim() && !r.seat.trim();

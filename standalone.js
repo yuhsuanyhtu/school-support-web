@@ -1,7 +1,7 @@
-import {mount} from './app.js?v=0116';
-import {config} from './config.js?v=0116';
+import {mount} from './app.js?v=0119';
+import {config} from './config.js?v=0119';
 import {createTransport} from './api/transport.js';
-import {googleSignIn} from './auth/google.js?v=0116';
+import {googleSignIn} from './auth/google.js?v=0119';
 
 const url = new URL(window.location.href);
 const direct = url.searchParams.get('marks') === '1' ? 'marks' : true;
@@ -28,7 +28,7 @@ try {
     const generation=perfGeneration;
     counts[method]=(counts[method]||0)+1;
     return baseTransport.request(method,...args).then(result=>{
-      if(generation===perfGeneration&&method==='getRosterConditional'&&result?.notModified===true) conditionalHits++;
+      if(generation===perfGeneration&&['getRosterConditional','getRosterComplete'].includes(method)&&result?.notModified===true) conditionalHits++;
       return result;
     });
   }}:baseTransport;
@@ -74,7 +74,7 @@ try {
     const latest=name=>performance.getEntriesByName(name).at(-1);
     const diff=(start,end)=>start&&end&&end.startTime>=start.startTime ?
       Math.round((end.startTime-start.startTime)*10)/10:null;
-    let framePending=false,observedStart=null,observedReady=null,observedDOM=null;
+    let framePending=false,observedStart=null,observedReady=null,observedDOM=null,observedRead=null,observedFour=null;
     const observer=new PerformanceObserver(()=>{
       if(framePending) return;
       framePending=true;
@@ -83,6 +83,7 @@ try {
         const start=latest('school-auth-start'),auth=latest('school-auth-confirmed');
         const ready=latest('school-selector-ready'),roster=latest('school-roster-rendered');
         const sw=latest('school-switch-start'),accepted=latest('school-switch-accepted');
+        const read=latest('school-roster-read-start'),four=latest('school-four-ready');
         const picker=document.getElementById('classPicker');
         const verified=document.getElementById('env').textContent.startsWith('Dev') &&
           !picker.hidden && !picker.disabled && picker.options.length>1 && picker.getBoundingClientRect().width>0 && ready && start && ready.startTime>=start.startTime;
@@ -92,6 +93,8 @@ try {
         if(observedStart!==start.startTime) {
           observedStart=start.startTime;observedReady={startTime:performance.now()};observedDOM=ready;
         }
+        if(observedRead!==read?.startTime){observedRead=read?.startTime;observedFour=null;}
+        if(!observedFour&&read&&four?.startTime>=read.startTime&&!document.getElementById('roster').hidden)observedFour={startTime:performance.now()};
         report.textContent=JSON.stringify({replyToSelectorMs:diff(auth,observedReady),credentialToSelectorMs:diff(start,observedReady),
           replyToSelectorDOMMs:diff(auth,observedDOM),
           serverAuthToSnapshotMs:auth?.detail?.serverSnapshotMs??null,
@@ -99,12 +102,13 @@ try {
           credentialVerificationMs:auth?.detail?.credentialVerificationMs??null,
           switchAcceptedMs:sw?.startTime>=start.startTime?diff(sw,accepted):null,
           switchRosterMs:sw?.startTime>=start.startTime?diff(sw,roster):null,
+          readToFirstTwoDOMMs:diff(read,roster),readToFourDOMMs:diff(read,four),readToFourObservedMs:diff(read,observedFour),switchFourObservedMs:sw?.startTime>=start.startTime?diff(sw,observedFour):null,
           rpcCounts:{...counts},conditionalHits,ssoCounts:{...ssoCounts}},null,2);
       });
     });
     observer.observe({type:'mark'});
   }
-  const app = mount({transport, document, window, landing:direct, fastStartup:true, onLocked:() => prepare()});
+  const app = mount({transport, document, window, landing:direct, fastStartup:true, completeRoster:true, onLocked:() => prepare()});
   const prepare = googleSignIn({
     clientId:config.clientId, transport, target, retry,
     enter:credential => app.enter(direct,credential),

@@ -1,10 +1,10 @@
-import {createSession} from './auth/session.js?v=0116';
-import {createClient} from './api/client.js?v=0116';
-import {mountMarks} from './marks/controller.js?v=0116';
-import {mountRoster} from './roster/controller.js?v=0116';
+import {createSession} from './auth/session.js?v=0119';
+import {createClient} from './api/client.js?v=0119';
+import {mountMarks} from './marks/controller.js?v=0119';
+import {mountRoster} from './roster/controller.js?v=0119';
 
-export function mount({transport, document, window, clock = window, direct = false, onLocked, landing=false,fastStartup=false}) {
-  const api = createClient(transport,{fastStartup,conditional:fastStartup});
+export function mount({transport, document, window, clock = window, direct = false, onLocked, landing=false,fastStartup=false,completeRoster=false}) {
+  const api = createClient(transport,{fastStartup,conditional:fastStartup,completeRoster});
   const el = id => document.getElementById(id);
   const session = createSession({
     el, window, clock, api, landing,
