@@ -1,4 +1,4 @@
-import {planPaste} from './paste.js?v=0119';
+import {planPaste} from './paste.js?v=01110';
 import {validMark,scoreHint} from './rules.js';
 
 export function markGrid({document,el,review,changed,notice}) {

@@ -44,3 +44,11 @@
 #rosterNotice{margin:0 0 6px}
 #roster input,#roster select{padding:8px}
 }
+
+#retireDialog{width:min(440px,92vw);max-width:100%;padding:24px}
+#retireDialog .retireTarget{font-weight:700;color:#183e37;margin:14px 0 4px}
+#retireDialog #retireDetail{margin:8px 0 18px}
+#retireDialog .retireActions{justify-content:flex-end;gap:10px}
+#retireDialog .danger{background:#a12c25;color:#fff}
+#retireDialog .danger:hover{background:#81231e}
+@media(max-width:420px){#retireDialog{padding:18px 14px}#retireDialog .retireActions button{flex:1}}

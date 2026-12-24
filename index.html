@@ -6,12 +6,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>教師入口 · School Support</title>
 <link rel="stylesheet" href="./styles/base.css">
-<link rel="stylesheet" href="./styles/roster.css">
+<link rel="stylesheet" href="./styles/roster.css?v=01110">
 <link rel="stylesheet" href="./styles/import.css">
-<link rel="stylesheet" href="./styles/grid.css?v=0119">
+<link rel="stylesheet" href="./styles/grid.css?v=01110">
 <link rel="stylesheet" href="./styles/layout.css">
-<link rel="stylesheet" href="./styles/marks.css?v=0119">
-<link rel="stylesheet" href="./styles/access.css?v=0119">
+<link rel="stylesheet" href="./styles/marks.css?v=01110">
+<link rel="stylesheet" href="./styles/access.css?v=01110">
 </head>
 <body>
 <div id="idleNotice" role="alert" hidden>即將鎖定，請確認儲存狀態。<button id="stay" type="button">繼續使用</button></div>
@@ -82,7 +82,7 @@
     <h1 id="rosterHeading" tabindex="-1">班級名冊</h1><span id="total"></span><span id="missingSeats" role="status" hidden></span>
 
     <label id="quickFile">上傳檔案<input id="directFile" type="file" accept=".csv,.xlsx" aria-label="上傳檔案"></label>
-    <details id="menu"><summary>更多 ▾</summary>
+    <details id="menu"><summary id="rosterMenuButton">更多 ▾</summary>
       <div id="menuPanel">
         <button type="button" id="fromRoster" hidden>考試登分</button>
         <button type="button" id="history">版本紀錄</button>
@@ -106,6 +106,15 @@
     <button type="button" id="refresh" class="quiet">重新讀取</button>
     <p id="rosterNotice" role="status" aria-live="polite"></p>
   </div>
+  <dialog id="retireDialog" aria-labelledby="retireHeading" aria-describedby="retireTarget retireDetail">
+    <h2 id="retireHeading">確認處理班級名冊</h2>
+    <p id="retireTarget" class="retireTarget"></p>
+    <p id="retireDetail"></p>
+    <div class="actions retireActions">
+      <button type="button" class="quiet" id="retireCancel" autofocus>取消</button>
+      <button type="button" id="retireConfirm" class="danger" disabled>確認</button>
+    </div>
+  </dialog>
   <div id="consentBox" hidden>
     <strong>需要 Google 檔案權限</strong>
     <p>請允許此應用程式存取它使用的特定檔案。授權後回到這裡，按「重新讀取」。授權前可貼上預覽，但無法儲存或讀取版本。</p>
@@ -262,6 +271,6 @@
   <button type="button" id="releaseChange" disabled>開放本次成績</button>
   <p>開放後若更新名冊或分數，請重新核對並開放。學號與密碼可在「班級名冊」設定。</p>
 </dialog>
-<script type="module" src="./standalone.js?v=0119"></script>
+<script type="module" src="./standalone.js?v=01110"></script>
 </body>
 </html>
