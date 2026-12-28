@@ -1,5 +1,10 @@
 .familyPortal{display:block;max-width:100%;text-align:center;margin:24px auto 0;color:#095a4c;text-decoration:none;font-weight:650;padding:10px 12px;border-radius:9px;background:#edf6f1}
 .familyPortal:hover{background:#dcefe5}
+.cloudPreview{display:block;text-align:center;text-decoration:none;color:#11584d;background:white;border:1px solid #82ada3;border-radius:9px;margin:14px 0 0;padding:9px 12px;font-weight:650}
+.cloudPreview:hover{background:#f0f7f5}
+.cloudPreview:focus-visible{outline:3px solid #b7792b;outline-offset:3px}
+.cloudPreview .hint{display:block;font-size:13px;font-weight:400;line-height:1.55;color:#496762;text-wrap:balance}
+#menuPanel .cloudPreview{margin:4px 0 6px;padding:7px 12px;text-align:left;font-size:15px;text-decoration:none}
 #roster #studentAccounts{color:#10584c;background:#eaf5ee}
 dialog{width:min(590px,94vw);max-height:88dvh;border:1px solid #bed9cd;border-radius:18px;box-shadow:0 20px 80px #0b33242b;padding:22px 24px;color:#183e37}
 dialog::backdrop{background:#0c302b66}
