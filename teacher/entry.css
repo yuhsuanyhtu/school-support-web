@@ -13,8 +13,11 @@
 .lessons { border-top: 1px solid #c9dcd4; padding-top: 14px; display: flex; gap: 0 18px; flex-wrap: wrap; }
 .lessons a { gap: 6px; font-size: 15px; }
 .lessons a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.lessons svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.lessons svg, .giveFeedback svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
 .lessons span { font-size: 13px; font-weight: 500; color: #49635f; }
+.testSites .giveFeedback { display: flex; gap: 7px; min-height: 50px; margin-top: 10px; padding: 8px 12px; border-radius: 9px; background: #edf6f1; }
+.giveFeedback span { color: #44635e; font-weight: 400; font-size: 14px; }
+.testSites .giveFeedback:hover, .testSites .giveFeedback:active { background: #d9ede3; text-decoration: underline; text-underline-offset: 3px; }
 @media(max-width: 700px) {
   #home > section { padding: 22px 20px; }
   #home aside { min-height: 94px; }
