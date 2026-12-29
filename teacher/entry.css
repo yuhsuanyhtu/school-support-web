@@ -1,0 +1,29 @@
+#home > section { padding: 36px clamp(26px,4vw,50px); min-width: 0; }
+#home h1 { margin: 0 0 10px; font-size: clamp(25px,3vw,32px); }
+#home p { text-wrap: balance; font-size: 16px; line-height: 1.65; margin: 0 0 24px; }
+#home .method { font-size: 14px; margin: 16px 0 20px; }
+.testSites a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; text-decoration: none; font-weight: 650; color: #105c50; }
+.testSites a:focus-visible { outline: 3px solid #b7792b; outline-offset: 2px; }
+.siteRow { display: grid; grid-template-columns: .82fr 1fr 1fr; align-items: center; gap: 9px; margin-bottom: 12px; }
+.siteRow strong { font-size: 17px; line-height: 1.4; }
+.siteRow span { display: block; font-size: 13px; color: #526869; font-weight: 500; }
+.siteRow a { font-size: 16px; border: 1px solid #88aea3; border-radius: 9px; background: white; }
+.siteRow .primary { background: #116558; color: white; border-color: #116558; }
+.siteRow a:hover, .siteRow a:active { background: #094c43; color: white; }
+.lessons { border-top: 1px solid #c9dcd4; padding-top: 14px; display: flex; gap: 0 18px; flex-wrap: wrap; }
+.lessons a { gap: 6px; font-size: 15px; }
+.lessons a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.lessons svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.lessons span { font-size: 13px; font-weight: 500; color: #49635f; }
+@media(max-width: 700px) {
+  #home > section { padding: 22px 20px; }
+  #home aside { min-height: 94px; }
+  #home p { margin-bottom: 18px; font-size: 15px; }
+}
+@media(max-width: 384px) {
+  #home > section { padding: 18px 14px; }
+  .siteRow { gap: 6px; }
+  .siteRow a, .lessons a { font-size: 14px; }
+  .lessons { gap: 0 12px; }
+  .lessons span { display: none; }
+}
